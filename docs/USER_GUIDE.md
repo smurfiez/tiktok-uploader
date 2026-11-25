@@ -59,8 +59,8 @@ profile per account. You never copy a session between them.
 
 Chrome wins even when Brave is also installed, so installing Brave never
 silently changes which browser the app drives. If none is found, the app shows
-a **Browser Help** dialog with **Get Chrome** and a shortcut to the browser
-setting.
+a **No browser found** dialog with **Choose browser…** (opens Settings) and
+**Get Chrome**.
 
 **One account = one browser profile.** Each account has its own cookies,
 local storage and queue under `profiles/<accountId>/`. This is why two accounts
@@ -96,15 +96,17 @@ can run at once, and why two processes must never share one account (see
 
 ### Linux
 
-Two artifacts are produced: an **AppImage** and a **.deb**.
+Published releases currently ship macOS and Windows builds only. The repo can
+build Linux installers with electron-builder (`npm run dist:desktop` on Linux),
+which writes an **AppImage** and a **.deb** to `packages/desktop/release`.
 
 ```bash
-# AppImage: make it executable, then run it (name varies by release)
+# AppImage: make it executable, then run it (name varies)
 chmod +x ./*.AppImage
 ./*.AppImage
 
 # Debian / Ubuntu
-sudo apt install ./<downloaded>.deb
+sudo apt install ./<built>.deb
 ```
 
 AppImage needs FUSE; if it refuses to start, install `libfuse2` or run with
@@ -146,7 +148,7 @@ step, and you can re-open it later from **Help → Setup Wizard** or
 | Step | What you do |
 |---|---|
 | **1. Browser** | The wizard shows the browser it detected and its path. If nothing is found, use **Get Chrome**, **Browse…** to pick a binary, or **Re-check** after installing one. Pick System / Light / Dark here too. |
-| **2. Account** | Name the account (for example `Brand Main`). Optionally pick a colour accent and link a source folder — the folder the app will scan for new videos. |
+| **2. Account** | Name the account (for example `Brand Main`). Optionally pick a color accent and link a source folder — the folder the app will scan for new videos. |
 | **3. Sign in** | Two cards: **Sign In with Browser** (recommended — a real TikTok window opens; finish there, including QR, 2FA or a captcha) or **Import Chrome Cookies** (paste a `sessionid`, JSON, or Netscape `.txt`). **Skip for now** lets you stage videos before connecting. |
 | **4. Defaults** | Schedule horizon (`10 days — Standard` or `30 days — TikTok Studio`), default visibility, default AI-generated label, and upload mode (`Headless in background` or `Show browser`). Finish with **Add First Videos**, **Add Folder**, or **Go to Workspace**. |
 
@@ -184,7 +186,7 @@ tiktok-up upload ./clips --dry-run
 
 ## 4. Managing accounts & signing in
 
-### Adding, labelling, grouping, colouring, deleting
+### Adding, labeling, grouping, coloring, deleting
 
 **Desktop.** Click **+** next to **ACCOUNTS** in the sidebar, type a name, and
 press **Add account**. The app creates an internal id from the name (`Brand
@@ -209,7 +211,7 @@ Settings**:
 - **Account name** — the display label.
 - **Group / tag** — free text such as `Clients` or `Personal`. Groups become
   filter pills on the All Accounts overview.
-- **Colour accent** — one of six colours shown next to the account in the
+- **Color accent** — one of six colors shown next to the account in the
   sidebar.
 - **Linked source folder** — see below.
 - **Include subfolders** — Inherit / Yes / No.
@@ -265,10 +267,15 @@ your previous session is kept and you get an error explaining what to check.
 **Export** writes the account's current cookies to a Netscape file you can back
 up or carry to another machine.
 
-CLI equivalent (Netscape format only):
+CLI equivalents — `cookies import` accepts the same formats (JSON export, a
+`Cookie:` header, a bare `sessionid`, or a Netscape `.txt`) and rejects a file
+that has no `sessionid`. Add `--verify` to launch the browser and confirm TikTok
+accepts the session; it exits `3` when the session is rejected, or `4` when the
+account profile is busy:
 
 ```bash
-tiktok-up cookies import cookies.txt --account main
+tiktok-up cookies import cookies.json --account main --verify
+tiktok-up cookies import sessionid.txt --account main
 tiktok-up cookies export /tmp/main-cookies.txt --account main
 ```
 
@@ -551,7 +558,7 @@ tiktok-up <command> --help
 | `accounts remove <id>` | Delete the account and its profile |
 | `login [--account <id>]` | Open a headed browser and wait for a real sign-in |
 | `auth status [--account <id>] [--json]` | Check the session; exit `3` when signed out |
-| `cookies import <file> [--account <id>]` | Load a Netscape `cookies.txt` |
+| `cookies import <file> [--account <id>] [--verify]` | Load cookies in any supported format (JSON, `Cookie:` header, `sessionid`, Netscape) and optionally verify |
 | `cookies export <file> [--account <id>]` | Write the account's cookies out |
 | `upload <paths...> [options]` | Upload files and/or directories |
 | `queue status [--account <id>] [--json]` | Show the persisted queue |
@@ -799,7 +806,7 @@ The path is read on every call, so both interfaces see the override.
 <dataDir>/
   settings.json                  defaults: theme, headless, browser path,
                                  horizon, visibility, AI label, parallel cap
-  accounts.json                  account ids, labels, groups, colours,
+  accounts.json                  account ids, labels, groups, colors,
                                  linked folders, per-account defaults
   profiles/<accountId>/
     browser-profile/             the persistent Chromium profile (cookies,
