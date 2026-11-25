@@ -210,6 +210,34 @@ describe('parseJsonCookies', () => {
     expect(parseJsonCookies('not json')).toEqual([])
     expect(parseJsonCookies('{"name":"sessionid"}')).toEqual([])
   })
+
+  it('accepts a single cookie object', () => {
+    const text = JSON.stringify({
+      name: 'sessionid',
+      value: 'abc123def456',
+      domain: '.tiktok.com'
+    })
+
+    expect(parseJsonCookies(text)).toEqual([
+      { name: 'sessionid', value: 'abc123def456', domain: '.tiktok.com', path: '/' }
+    ])
+  })
+
+  it('unwraps a {cookies: [...]} export', () => {
+    const text = JSON.stringify({
+      cookies: [
+        { name: 'sessionid', value: 'abc', domain: '.tiktok.com' },
+        { name: 'ttwid', value: 'def', domain: '.tiktok.com' }
+      ]
+    })
+
+    expect(parseJsonCookies(text).map((cookie) => cookie.name)).toEqual(['sessionid', 'ttwid'])
+  })
+
+  it('rejects an object without a name', () => {
+    expect(parseJsonCookies('{"value":"abc123def456"}')).toEqual([])
+    expect(parseJsonCookies('{"cookies":"nope"}')).toEqual([])
+  })
 })
 
 describe('parseCookieHeader', () => {
@@ -240,6 +268,18 @@ describe('parseCookieInput', () => {
     expect(parseCookieInput(text)).toEqual([
       { name: 'sessionid', value: 'abc', domain: '.tiktok.com', path: '/', secure: true }
     ])
+  })
+
+  it('detects a single-object JSON export instead of treating it as a token', () => {
+    const text = JSON.stringify({
+      name: 'sessionid',
+      value: 'abc123def456',
+      domain: '.tiktok.com'
+    })
+
+    const cookies = parseCookieInput(text)
+    expect(cookies.map((cookie) => cookie.name)).toEqual(['sessionid'])
+    expect(sessionIdOf(cookies)).toBe('abc123def456')
   })
 
   it('detects a Cookie header', () => {

@@ -90,9 +90,10 @@ tiktok-up cookies export /tmp/main-cookies.txt --account main
 ```
 
 `cookies import` auto-detects the file: a JSON export (Cookie-Editor,
-EditThisCookie), a `Cookie:` header, a bare `sessionid` token, or a Netscape
-`cookies.txt`. It must contain a `sessionid`; `--verify` then launches the
-browser to confirm TikTok accepts the session (exit code `3` if not).
+EditThisCookie, a single cookie object or `{"cookies": [...]}`), a `Cookie:`
+header, a bare `sessionid` token, or a Netscape `cookies.txt`. It must contain
+a `sessionid`; `--verify` then launches the browser to confirm TikTok accepts
+the session (exit code `3`, or `4` when the profile is busy).
 
 The cookies are written to `profiles/<id>/cookies.txt` and injected into the
 profile on the first headless run if the profile has no session. The file is

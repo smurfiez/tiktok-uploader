@@ -127,9 +127,26 @@ function isTikTokDomain(domain: string | undefined): boolean {
   return clean === 'tiktok.com' || clean.endsWith('.tiktok.com')
 }
 
+/** A lone cookie object must carry a name and a value; anything else is not a cookie. */
+const isSingleCookie = (value: unknown): boolean => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const item = value as Record<string, unknown>
+  return typeof item.name === 'string' && item.name.trim() !== '' && 'value' in item
+}
+
+/** Normalizes the JSON shapes cookie extensions export into a cookie list. */
+const jsonCookieList = (raw: unknown): unknown[] | null => {
+  if (Array.isArray(raw)) return raw
+  if (!raw || typeof raw !== 'object') return null
+  const wrapped = (raw as { cookies?: unknown }).cookies
+  if (Array.isArray(wrapped)) return wrapped
+  return isSingleCookie(raw) ? [raw] : null
+}
+
 /**
- * Parses JSON cookie arrays exported by Chrome extensions (Cookie-Editor,
- * EditThisCookie, Chrome DevTools / Playwright). Filters to tiktok.com if mixed.
+ * Parses JSON cookies: an array (Cookie-Editor, EditThisCookie, DevTools),
+ * a single cookie object, or `{ "cookies": [...] }`. Filters to tiktok.com
+ * when the export is mixed.
  */
 export function parseJsonCookies(text: string): StoredCookie[] {
   let raw: unknown
@@ -138,10 +155,12 @@ export function parseJsonCookies(text: string): StoredCookie[] {
   } catch {
     return []
   }
-  if (!Array.isArray(raw)) return []
+
+  const list = jsonCookieList(raw)
+  if (!list) return []
 
   const parsed: StoredCookie[] = []
-  for (const entry of raw) {
+  for (const entry of list) {
     if (!entry || typeof entry !== 'object') continue
     const item = entry as Record<string, unknown>
     const name = typeof item.name === 'string' ? item.name.trim() : ''
@@ -204,7 +223,8 @@ export function parseCookieHeader(text: string): StoredCookie[] {
 
 /**
  * Auto-detects any supported Chrome cookie format:
- * 1. JSON cookie array (Cookie-Editor / EditThisCookie)
+ * 1. JSON: an array, a single cookie object or `{"cookies": [...]}`
+ *    (Cookie-Editor / EditThisCookie)
  * 2. Netscape cookies.txt (Get cookies.txt LOCALLY)
  * 3. Cookie header or `sessionid=...` pairs
  * 4. Bare `sessionid` token copied from Chrome DevTools -> Application -> Cookies
@@ -212,7 +232,7 @@ export function parseCookieHeader(text: string): StoredCookie[] {
 export function parseCookieInput(text: string): StoredCookie[] {
   const trimmed = text.trim()
   if (!trimmed) return []
-  if (trimmed.startsWith('[')) return parseJsonCookies(trimmed)
+  if (trimmed.startsWith('[') || trimmed.startsWith('{')) return parseJsonCookies(trimmed)
 
   const netscape = parseNetscape(trimmed)
   if (netscape.length > 0) return netscape

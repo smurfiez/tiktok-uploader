@@ -140,7 +140,7 @@ sub(accounts, 'list', 'List accounts')
         return
       }
       if (list.length === 0) {
-        reporter.log('No accounts. Add one: tiktok-up accounts add main')
+        reporter.log(`No accounts. Add one: tiktok-up accounts add ${loadSettings().defaultAccount}`)
         return
       }
       for (const account of list) reporter.log(`${account.id}\t${account.label}`)
@@ -706,13 +706,14 @@ sub(program, 'doctor', 'Check browser, session and TikTok selectors')
 
 /* -------------------------------------------------------------------- init */
 
-const INIT_GUIDE = [
-  'tiktok-up init needs an interactive terminal. Run the same steps by hand:',
-  '  tiktok-up accounts add main',
-  '  tiktok-up login --account main',
-  '  tiktok-up upload ./clips --dry-run',
-  'Defaults (schedule horizon, AI label) live in settings.json in the data dir.'
-].join('\n')
+const initGuide = (accountId: string): string =>
+  [
+    'tiktok-up init needs an interactive terminal. Run the same steps by hand:',
+    `  tiktok-up accounts add ${accountId}`,
+    `  tiktok-up login --account ${accountId}`,
+    '  tiktok-up upload ./clips --dry-run',
+    'Defaults (schedule horizon, AI label) live in settings.json in the data dir.'
+  ].join('\n')
 
 const runInit = async (): Promise<void> => {
   const say = (message: string): void => void process.stdout.write(message + '\n')
@@ -802,7 +803,7 @@ const isCtrlD = (error: unknown): boolean =>
 sub(program, 'init', 'Interactive first-run setup (data dir, browser, account, defaults)').action(
   guard(async () => {
     if (!process.stdin.isTTY || !process.stdout.isTTY) {
-      process.stdout.write(`${INIT_GUIDE}\n`)
+      process.stdout.write(`${initGuide(loadSettings().defaultAccount)}\n`)
       process.exitCode = ExitCode.Usage
       return
     }
