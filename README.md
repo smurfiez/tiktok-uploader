@@ -18,7 +18,8 @@ TikTok API keys, no proxy setup.
 - macOS, Windows or Linux
 - Chrome, Edge or Brave installed (the app drives your real browser; no bundled
   Chromium download). Browsers are discovered in this order: `CHROME_PATH`,
-  the browser path in Settings, Brave, Chrome, Edge.
+  the browser path in Settings, Brave, Chrome, Edge. If none is found, the app
+  offers a **Get Chrome** button and a shortcut to the browser path setting.
 
 ## Install
 

@@ -14,3 +14,4 @@ coverage/
 # user data / secrets
 *.session*
 cookies.txt
+.superpowers/

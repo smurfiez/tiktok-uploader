@@ -1,276 +1,410 @@
-# Handoff Fixes — Code Review Follow-Up
+# Optimization, Usability, Onboarding & Documentation Plan
 
-> **Status: applied.** All 8 fixes below are implemented in `667eb4a` (`fix(desktop): apply handoff review fixes`).
-> Verification at that commit: `npm run typecheck`, `npm test` (140/140), `npm run build:cli`, and
-> `npm run build -w @tiktok-uploader/desktop` all pass; the §3 `rg` sweep is clean.
-> The §3 manual checklist still needs a real browser/TikTok session to confirm.
+> **Status:** Planned (ready for implementation).
+> **Previous handoff:** All 8 review fixes from the prior cycle were applied in `667eb4a` and archived in git history (`cec09df`).
+> **Scope:** Deep audit of `packages/core`, `packages/cli`, `packages/desktop`, and `docs/`, covering:
+> 1. Critical bugs & performance optimizations
+> 2. Usability & React architecture improvements
+> 3. First-Time Setup Wizard (Desktop + optional CLI `init`)
+> 4. User Guide (`docs/USER_GUIDE.md`), Quick Help (`docs/HELP.md`), and In-App Help Center
 >
-> **Context**: All 5 major features (Part A review fixes, recursive folder upload, Queue/Completed split, TikTok Library, and Multi-Account Overview/parallel runs) are implemented.
-> The sections below are kept as the reference record of what was fixed and why.
-
-## Applied
-
-- [x] 1.1 Library sync no longer exits on loading skeleton rows
-- [x] 1.2 Per-account `defaults.maxScheduleDays` honored by `schedule:stagger` and `runQueue`
-- [x] 1.3 `Run All Ready` queues accounts above `maxConcurrentAccounts` and drains them as slots free up
-- [x] 1.4 Unhandled `runQueue` error emits `queue-done`; renderer syncs `runningAccounts` to main
-- [x] 1.5 Stop keeps `Run` disabled and shows `Stopping…` until the in-flight upload settles
-- [x] 2.1 `AccountSettingsModal` accepts combined bulk every/jitter/quiet-window defaults
-- [x] 2.2 `signedIn`/`lastSignedIn`/`lastCheckedAt` synced on `library:sync`
-- [x] 2.3 Table layout, empty-queue Run, row actions, and fast account switching
-
-Known gap: a queued (not yet running) account has no cancel button; `queue:stop` only targets active runs.
+> **Conventions (from `AGENTS.md`):**
+> - Every Markdown file lives in `docs/`, except `README.md` and `AGENTS.md`.
+> - `packages/core` must never import `electron`; desktop renderer only talks to `window.api`.
+> - All TikTok URLs, waits, and selectors stay in `packages/core/src/selectors.ts`.
+> - Keep `packages/desktop/src/preload/index.d.ts`, `preload/index.ts`, and `main/ipc.ts` in lockstep.
+> - Style: no semicolons, single quotes, 2-space indent. Verify with `npm run typecheck`, `npm test`, `npm run build:cli`, and `npm run build -w @tiktok-uploader/desktop`.
 
 ---
 
-## 1. High-Priority Bugs
+## Executive Summary
 
-### 1.1 TikTok Library Sync Exits Early on Loading Skeleton Rows
-- **File**: `packages/core/src/uploader/library.ts` (lines 308–320)
-- **Bug**: `SELECTORS.library.row` includes `table tbody tr`. When TikTok Studio renders a loading/skeleton `<tr>` before its async JSON API finishes, line 315 breaks out of the wait loop immediately with `captured.size === 0`, falls through to DOM scraping (finding 0 `a[href*="/video/"]` links on the skeleton), and overwrites `library.json` with an empty list.
-- **Exact Fix**: Replace lines 308–319 in `packages/core/src/uploader/library.ts`:
-  ```ts
-  const startedAt = Date.now()
-  const deadline = startedAt + 12_000
-  let settleUntil: number | undefined
-  while (Date.now() < deadline) {
-    if (captured.size > 0) {
-      // secondary item-list pages settle shortly after the first response
-      settleUntil ??= Date.now() + 1_500
-      if (Date.now() >= settleUntil) break
-    } else if (
-      Date.now() - startedAt >= 3_500 &&
-      (await page.locator(SELECTORS.library.videoLink).count().catch(() => 0)) > 0
-    ) {
-      // only fall back to DOM once real video links are rendered AND the API had time to fire
-      break
-    }
-    await sleep(500)
-  }
-  ```
+A line-by-line review of the codebase surfaced several **high-impact bugs and silent time sinks** alongside clear opportunities to make the app much easier to adopt and operate daily:
+
+- **Correctness bugs found:**
+  1. `pickDate()` in `upload.ts` calls `calendarSteps(shown, month)` without guarding `shown === month`; because `calendarSteps(m, m)` returns `-1`, **scheduling any video in the current month clicks "Previous month"**.
+  2. **Sidecar `<video>.txt` captions are never loaded in the Desktop app** (`listVideos()` only calls `filenameTitle()`, `addVideos()` only uses `stem()`, and `sidecarTitle()` is only called in the CLI — while the CLI never falls back to `filenameTitle()`).
+  3. `goToUpload()` registers `page.on('dialog', ...)` *after* `page.reload()` and never removes it, missing `beforeunload` dialogs and leaking listeners across batches.
+  4. `VIDEO_EXT` in the Desktop renderer omits `3gp`, `3g2`, and `gif` that Core's `SUPPORTED_VIDEO_TYPES` supports.
+- **Major speed/efficiency wins:**
+  1. `setInteractivity()` calls `isChecked()` with the 30-second default timeout — missing optional toggles (e.g. Duet/Stitch) stall uploads for **up to 60–90 seconds per video**.
+  2. `removeCookiesBanner()`, `removeSplitWindow()`, and `dismissOnboardingTour()` pass `{ timeout }` to Playwright's `locator.isVisible()`, which **ignores timeouts and checks instantaneously**, risking missed overlays.
+  3. `checkSession()` navigates to TikTok's heavy home video feed (`PATHS.main`) just to inspect `sessionid`, causing double page loads before `upload` and `library:sync`.
+  4. `syncAccountLibrary()` re-downloads up to 50 cover JPGs on every sync even when already cached on disk, and never prunes old covers or `failures/*.png`.
+  5. `accounts:list` (`summarize()`) synchronously reads and parses every account's `queue.json` on every IPC call; every log line in `App.tsx` (1,701 lines) re-renders the entire `QueueTable`.
+- **Usability & onboarding gaps:**
+  1. Zero-account first run shows a single card with no browser check, no guided TikTok connection, and no defaults setup.
+  2. Settings → Browser Path is a raw text input with no native Browse button or live browser detection.
+  3. No in-app help, keyboard shortcut sheet, troubleshooting guide, or standalone `docs/USER_GUIDE.md` / `docs/HELP.md`.
+  4. No multi-select bulk editing on queue rows, no drag/reorder of queue order, no one-click "Shift expired schedules forward", and no cancel button for accounts queued behind `maxConcurrentAccounts`.
 
 ---
 
-### 1.2 Per-Account `defaults.maxScheduleDays` Ignored by `schedule:stagger` and `runQueue`
-- **Files**:
-  - `packages/desktop/src/main/ipc.ts` (lines 316–321 and 363–381)
-  - `packages/desktop/src/preload/index.ts` (line `schedule.stagger`)
-  - `packages/desktop/src/preload/index.d.ts` (line `schedule.stagger`)
-  - `packages/desktop/src/renderer/src/components/BulkModal.tsx` (lines 8–64)
-  - `packages/desktop/src/renderer/src/App.tsx` (line 1585)
-- **Bug**: An account with `defaults.maxScheduleDays = 30` (TikTok Studio) still gets validated against global `settings.maxScheduleDays` (10) in both `schedule:stagger` and `startRun`, causing Bulk Schedule and uploads beyond 10 days to fail.
-- **Exact Fix**:
-  1. In `packages/desktop/src/main/ipc.ts`:
-     - Add helper near `accountLabel`:
-       ```ts
-       const accountMaxDays = (accountId?: string): number => {
-         const fallback = loadSettings().maxScheduleDays
-         if (!accountId) return fallback
-         return (
-           listAccounts().find((account) => account.id === accountId)?.defaults?.maxScheduleDays ??
-           fallback
-         )
+## Phase 1 — Critical Bugs & Core Engine Optimizations
+
+> **Goal:** Fix real correctness bugs and cut per-video / sync latency without changing public contracts.
+
+### 1.1 Fix Same-Month Calendar Navigation Bug
+- **Files:**
+  - `packages/core/src/schedule.ts` (lines 234–238)
+  - `packages/core/src/uploader/upload.ts` (lines 338–355)
+  - `packages/core/tests/schedule.test.ts` (lines 293–305)
+- **Root Cause:** `calendarSteps(shown, month)` computes `delta = (((target - current) % 12) + 12) % 12` and returns `delta >= 1 && delta <= 2 ? delta : -1`. When `shown === month`, `delta === 0` returns `-1`, so `pickDate()` clicks `arrows.first()` (Previous month).
+- **Implementation:**
+  1. In `schedule.ts`:
+     ```ts
+     export function calendarSteps(currentMonth: number, targetMonth: number): number {
+       const delta = (((targetMonth - currentMonth) % 12) + 12) % 12
+       if (delta === 0) return 0
+       return delta <= 2 ? delta : -1
+     }
+     ```
+  2. In `upload.ts` (`pickDate`):
+     ```ts
+     const steps = calendarSteps(shown, month)
+     if (steps !== 0) {
+       const arrows = page.locator(SELECTORS.schedule.calendarArrows)
+       if (steps === -1) {
+         await arrows.first().click()
+       } else {
+         for (let step = 0; step < steps; step++) await arrows.last().click()
        }
-       ```
-     - Update `schedule:stagger` (lines 316–321):
+     }
+     ```
+  3. Update `packages/core/tests/schedule.test.ts`: assert `expect(calendarSteps(1, 1)).toBe(0)` and keep far-month wrap tests (`calendarSteps(1, 4) === -1`, `calendarSteps(1, 11) === -1`).
+
+### 1.2 Unify Sidecar + Filename Caption Resolution Across Core, Desktop & CLI
+- **Files:**
+  - `packages/core/src/videos.ts`
+  - `packages/core/src/types.ts` (add optional `captionSource?: 'sidecar' | 'filename'` on `VideoItem` if useful for UI badge)
+  - `packages/cli/src/index.ts` (line 339)
+  - `packages/desktop/src/main/ipc.ts` (add `videos:inspect` IPC channel)
+  - `packages/desktop/src/preload/index.ts` & `index.d.ts`
+  - `packages/desktop/src/renderer/src/App.tsx` (lines 457–492, 544–559)
+  - `packages/desktop/src/renderer/src/utils.ts` (line 24)
+- **Root Cause:**
+  - `videos.ts:listVideos()` sets `title: filenameTitle(fullPath)` and never calls `sidecarTitle()`.
+  - Desktop `addVideos()` calls `stem(p)` directly (no sidecar read, no TikTok render-prefix stripping).
+  - CLI `buildJobs()` calls `sidecarTitle(path) ?? ''` (never falls back to `filenameTitle()`, contradicting `AGENTS.md`).
+  - Renderer's `VIDEO_EXT` regex omits `3gp`, `3g2`, `gif`.
+- **Implementation:**
+  1. In `packages/core/src/videos.ts`:
+     - Add `defaultCaption(videoPath: string): { caption: string; source: 'sidecar' | 'filename' }` returning `sidecarTitle(videoPath)` when present, else `filenameTitle(videoPath)`.
+     - Add `inspectVideo(videoPath: string): VideoItem | null` (checks `isSupportedVideo`, `statSync`, size > 0, populates `title` via `defaultCaption(videoPath).caption` and optional `hasSidecar: boolean`).
+     - Update `listVideos()` to populate `title` using `sidecarTitle(fullPath) ?? filenameTitle(fullPath)`.
+  2. In `packages/desktop/src/main/ipc.ts`:
+     - Add `videos:inspect` accepting `string[]` (mixed files and folders, with `{ recursive?: boolean }`), expanding directories via `listVideos` and single files via `inspectVideo`, returning `VideoItem[]`.
+     - Replace renderer's `expandPaths()` + `VIDEO_EXT` regex with `window.api.videos.inspect(paths, { recursive })`. This eliminates the `VIDEO_EXT` drift AND makes drag-and-drop, Add Videos, Add Folder, and Scan Folder all read `<video>.txt` sidecars identically!
+  3. In `packages/cli/src/index.ts`:
+     - Use `sidecarTitle(files[index]) ?? filenameTitle(files[index])` by default; add `--no-filename-caption` flag for users who prefer empty captions when no `.txt` sidecar exists.
+  4. Add unit tests in `packages/core/tests/videos.test.ts` verifying `listVideos()` prefers `.txt` sidecar over filename and `inspectVideo()` handles `3gp`/`3g2`/`gif`.
+
+### 1.3 Eliminate Upload Bottlenecks & Fix Playwright Wait Semantics
+- **Files:** `packages/core/src/uploader/upload.ts`, `packages/core/src/uploader/auth.ts`, `packages/core/src/queue.ts`, `packages/core/src/selectors.ts`
+- **Changes:**
+  1. **Bounded short waits for optional overlays (`upload.ts:93–153`):**
+     - Replace broken `locator.isVisible({ timeout })` calls with a small helper:
        ```ts
-       ipcMain.handle(
-         'schedule:stagger',
-         (_event, input: { count: number; rule: StaggerRule; accountId?: string }) => {
-           const now = new Date()
-           const dates = buildStaggeredSchedule({ ...input.rule, count: input.count }, now)
-           assertSchedulable(dates, now, accountMaxDays(input.accountId))
-           return dates.map((date) => date.toISOString())
+       async function waitVisible(locator: Locator, timeoutMs: number): Promise<boolean> {
+         try {
+           await locator.waitFor({ state: 'visible', timeout: timeoutMs })
+           return true
+         } catch {
+           return false
          }
-       )
-       ```
-     - In `startRun` (line 378), change:
-       ```ts
-       maxScheduleDays: accountMaxDays(accountId),
-       ```
-  2. In `packages/desktop/src/preload/index.d.ts` and `index.ts`:
-     - Update `schedule.stagger(count: number, rule: StaggerRule, accountId?: string): Promise<string[]>` and pass `{ count, rule, accountId }`.
-  3. In `packages/desktop/src/renderer/src/components/BulkModal.tsx`:
-     - Add optional `accountId?: string` prop and pass `accountId` to `window.api.schedule.stagger(count, rule, accountId)` (and include `accountId` in the `useEffect` dependency array).
-  4. In `packages/desktop/src/renderer/src/App.tsx` (line 1586):
-     - Pass `accountId={currentAccount?.id}` to `<BulkModal ... />`.
-
----
-
-### 1.3 `Run All Ready` Silently Drops Accounts Above `maxConcurrentAccounts` Instead of Queuing Them
-- **Files**:
-  - `packages/desktop/src/main/ipc.ts` (lines 50–57, 339–445)
-  - `packages/desktop/src/preload/index.d.ts` & `index.ts` (`queue.startAll` return type)
-  - `packages/desktop/src/renderer/src/components/AccountsOverview.tsx` (lines 89–102)
-- **Bug**: When 5 accounts are ready and `maxConcurrentAccounts = 2`, `queue:start-all` starts #1–#2 and drops #3–#5 into `skipped` permanently, and `AccountsOverview` ignores the response so the user thinks all 5 started.
-- **Exact Fix**:
-  1. In `packages/desktop/src/main/ipc.ts`, add a small pending batch queue alongside `activeRuns`:
-     ```ts
-     interface QueuedAccountRun {
-       contents: Electron.WebContents
-       accountId: string
-       headed?: boolean
-     }
-     const pendingBatch: QueuedAccountRun[] = []
-     ```
-  2. Add a `drainPendingBatch()` helper inside `registerIpc`:
-     ```ts
-     function drainPendingBatch(): void {
-       const cap = loadSettings().maxConcurrentAccounts ?? 2
-       while (activeRuns.size < cap && pendingBatch.length > 0) {
-         const next = pendingBatch.shift()
-         if (!next || next.contents.isDestroyed()) continue
-         if (activeRuns.has(next.accountId) || lockStatus(next.accountId) !== null) continue
-         const jobs = loadQueue(next.accountId)
-         if (!jobs.some(isRunnable)) continue
-         startRun(next.contents, next.accountId, jobs, next.headed)
        }
-     }
-     ```
-  3. Call `drainPendingBatch()` at the end of `startRun(...).finally(...)` (right after `activeRuns.delete(accountId)`), AND in `queue:stop` also remove `accountId` from `pendingBatch` if waiting, AND in `dispose()` clear `pendingBatch.length = 0`.
-  4. Update `queue:start-all` to start up to `cap` immediately and push remaining valid accounts into `pendingBatch`, returning `{ started, queued, skipped }`:
-     ```ts
-     ipcMain.handle(
-       'queue:start-all',
-       (event, input: { accountIds: string[]; headed?: boolean }) => {
-         const cap = loadSettings().maxConcurrentAccounts ?? 2
-         const started: string[] = []
-         const queued: string[] = []
-         const skipped: string[] = []
+       ```
+     - Use `waitVisible(button, 2_500)` in `removeCookiesBanner`, `waitVisible(window, 2_500)` in `removeSplitWindow`, and `waitVisible(button, 1_500)` in `dismissOnboardingTour` (after step 0, use `800ms` so absent tours finish promptly instead of burning seconds or missing delayed popups).
+  2. **Stop 30s stalls on optional interactivity checkboxes (`upload.ts:155–171`):**
+     - Guard each toggle with `if (await box.count() === 0) continue` or `isChecked({ timeout: 2_500 })` + `click({ timeout: 2_500 })`. Saves 30–90 seconds per video whenever Duet/Stitch is omitted by TikTok.
+  3. **Fix dialog listener leak & timing (`upload.ts:79–91`):**
+     - Register `page.once('dialog', (d) => void d.accept())` *before* `await page.reload()` and clean it up in `finally` if no dialog fired.
+  4. **Fast-path captions + newline safety (`upload.ts:173–206`):**
+     - If `!description.includes('#') && !description.includes('@')`, use `await field.fill(description)` directly (instant vs. slow per-character typing).
+     - When `#` or `@` are present, tokenize preserving whitespace/newlines (`description.split(/(\s+)/)`) instead of `description.split(' ')` so `#tag\nnext` does not corrupt the hashtag lookup, and trim fixed sleeps (`sleep(1000)` → `sleep(250)` + `waitFor`).
+  5. **Explicit timeout error & captcha polling while waiting for upload processing (`upload.ts:427–477`):**
+     - Extract `waitUntilActionable(page, locator, isReady, label)` polling every `1_000ms` (instead of `2_000ms`), checking `assertSignedIn(page)` every ~10s during long uploads, and throwing `new UploadError('Timed out waiting for TikTok to finish processing the video')` if `TIMING.uploadingWait` elapses without becoming ready.
+  6. **Fast cookie-first session check & avoid double navigation (`auth.ts:38–98`, `queue.ts`, `library.ts`):**
+     - Add `hasSessionCookie(context: BrowserContext): Promise<boolean>` inspecting `await context.cookies('https://www.tiktok.com')`.
+     - In `ensureAuthenticated()`: if `hasSessionCookie(context)` is true, skip the full `PATHS.main` navigation and let the caller's target page (`PATHS.upload` or `PATHS.content`) verify live auth via `assertSignedIn(page)`! Only visit `PATHS.main` when injecting fallback `cookies.txt` or during standalone `inspectAccount()` (where we can block heavy `media`/`image`/`font` routes via `page.route()` to cut check time by ~60–75%).
+  7. **Pre-flight file check in `runQueue()` (`queue.ts:184–205`):**
+     - Before calling `uploadVideo()`, verify `existsSync(job.videoPath)` and `statSync(job.videoPath).size > 0`. If missing/empty, immediately mark the job `failed` with `"Video file not found on disk: <path>"` without opening TikTok or taking a bogus screenshot.
+     - If *all* runnable jobs fail pre-flight (e.g., external drive unmounted), fail them and return before even launching Chromium.
 
-         for (const accountId of input.accountIds) {
-           const jobs = loadQueue(accountId)
-           if (
-             activeRuns.has(accountId) ||
-             pendingBatch.some((item) => item.accountId === accountId) ||
-             lockStatus(accountId) !== null ||
-             !jobs.some(isRunnable)
-           ) {
-             skipped.push(accountId)
-             continue
-           }
-           if (activeRuns.size < cap) {
-             if (startRun(event.sender, accountId, jobs, input.headed).started) started.push(accountId)
-             else skipped.push(accountId)
-           } else {
-             pendingBatch.push({ contents: event.sender, accountId, headed: input.headed })
-             queued.push(accountId)
-           }
-         }
+### 1.4 Optimize Library Sync, Cover Caching & Failure Screenshot Retention
+- **Files:** `packages/core/src/uploader/library.ts`, `packages/core/src/queue.ts`
+- **Changes:**
+  1. **Incremental cover caching (`library.ts:456–469`):**
+     - Check `existsSync(join(covers, `${item.id}.jpg`))` before calling `context.request.get(item.coverUrl)`. Skip existing non-empty covers; on repeat syncs of 50 videos this eliminates ~50 HTTP fetches.
+     - After writing `library.json`, prune orphaned `.jpg` files in `covers/` not present in `library.items` (keep a cap of e.g. 200 covers).
+  2. **Block heavy media on Studio sync (`library.ts`):**
+     - Before `page.goto(PATHS.content)`, abort `media` resource types (`route.request().resourceType() === 'media'`) so Studio doesn't auto-buffer video previews while syncing metadata.
+  3. **Prune old failure screenshots (`queue.ts:272–286`):**
+     - After writing a failure PNG, keep the 30 most recent files in `profiles/<id>/failures/` and unlink older ones so long-running cron setups never fill disk.
+  4. **Update stale top-of-file comment** in `library.ts:6–7` to describe `tt-cover://` local cover caching accurately.
 
-         return { started, queued, skipped }
-       }
-     )
-     ```
-  5. Update `preload/index.d.ts` `queue.startAll` return type to `Promise<{ started: string[]; queued: string[]; skipped: string[] }>`.
-  6. In `AccountsOverview.tsx`, pass an optional `onNotify?: (message: string, tone?: 'info' | 'ok' | 'error') => void` prop (wired to `pushToast` in `App.tsx`) and after `startAll()` show a clear summary, e.g.:
-     `Started ${res.started.length} account(s)${res.queued.length ? `, ${res.queued.length} queued next` : ''}${res.skipped.length ? `, ${res.skipped.length} skipped` : ''}`.
-
----
-
-### 1.4 `runningAccounts` Can Get Stuck Forever on Unhandled `runQueue` Error
-- **Files**:
-  - `packages/desktop/src/main/ipc.ts` (lines 390–396)
-  - `packages/desktop/src/renderer/src/App.tsx` (lines 190–202)
-- **Bug**: If `runQueue` throws, `.catch()` only emits `'log'` (never `'queue-done'`), and `refreshAccounts()` only *adds* `account.running` entries without ever removing stopped ones.
-- **Exact Fix**:
-  1. In `packages/desktop/src/main/ipc.ts` inside `startRun`'s `.catch(...)`:
-     ```ts
-     .catch((error) => {
-       send(contents, accountId, { type: 'log', message: `Queue failed: ${errorMessage(error)}` })
-       send(contents, accountId, { type: 'queue-done', done: 0, failed: 0, skipped: 0 })
-     })
-     ```
-  2. In `packages/desktop/src/renderer/src/App.tsx` inside `refreshAccounts()` (lines 190–202), sync `runningAccounts` directly to main's truth (`list.filter((a) => a.running)`):
-     ```ts
-     setRunningAccounts((prev) => {
-       const live = new Set(list.filter((a) => a.running).map((a) => a.id))
-       if (live.size === prev.size && [...live].every((id) => prev.has(id))) return prev
-       return live
-     })
-     ```
+### 1.5 Add Non-Launching Browser Detection API & Cache `accounts:list` Summaries
+- **Files:**
+  - `packages/core/src/uploader/browser.ts`
+  - `packages/core/src/index.ts`
+  - `packages/desktop/src/main/ipc.ts`
+  - `packages/desktop/src/preload/index.ts` & `index.d.ts`
+- **Changes:**
+  1. **Pure browser detection (`browser.ts`):**
+     - Export `DetectedBrowser` (`{ name: 'Chrome' | 'Brave' | 'Edge' | 'Chromium' | 'Custom'; path: string; source: 'env' | 'settings' | 'auto' }`) and `detectBrowsers(configuredPath?: string): { selected: DetectedBrowser | null; found: DetectedBrowser[] }`.
+     - Check macOS (`/Applications/Google Chrome.app/...`, Brave, Edge), Windows (`PROGRAMFILES`, `PROGRAMFILES(X86)`, `LOCALAPPDATA` for Chrome/Brave/Edge), and Linux (`google-chrome`, `google-chrome-stable`, `brave-browser`, `microsoft-edge`, `chromium`, `chromium-browser`).
+     - Reuse this list inside `launchContext` and expose via IPC `system:diagnostics` returning `{ appVersion, platform, dataDir, browser: detectBrowsers(settings.browserPath) }`.
+  2. **Cache `summarize()` in `main/ipc.ts`:**
+     - Maintain a small `Map<string, { mtimeMs: number; stats: QueueStats }>` keyed by `accountId` so `accounts:list` only re-parses `queue.json` when `statSync(queuePath(id)).mtimeMs` changes.
+  3. **Expose `queued` state for `Run All Ready`:**
+     - Add `queued: boolean` to `AccountSummary` (`pendingBatch.some((item) => item.accountId === account.id)`).
+     - Fix `queue:stop` to return `{ stopped: true }` when removing an account from `pendingBatch` (currently returns `{ stopped: false }` if the account was queued but not yet started!), and emit a synthetic refresh or `queue-done` notification so UI badges update immediately.
 
 ---
 
-### 1.5 Clicking `Stop` Re-Enables `Run` Before the In-Flight Upload Finishes
-- **File**: `packages/desktop/src/renderer/src/App.tsx` (lines 665–688 and 716–728)
-- **Bug**: `stopQueue()` and `stopAccount()` immediately remove `id` from `runningAccounts`, re-enabling the `Run` button while the in-flight upload is still executing and holding `account.lock`.
-- **Exact Fix**:
-  - Add `const [stoppingAccounts, setStoppingAccounts] = useState<Set<string>>(() => new Set())`.
-  - In `stopQueue()` / `stopAccount()`: do NOT delete `id` from `runningAccounts` when `result.stopped` is `true` — instead add `id` to `stoppingAccounts` (if `!result.stopped`, then delete from both sets).
-  - On `'queue-done'` / `'auth-required'` (and when `refreshAccounts()` sees `!account.running`), delete `targetId` from `stoppingAccounts`.
-  - Show `Stopping…` (disabled) on the `Stop` button while `stoppingAccounts.has(id)`.
+## Phase 2 — Usability & Desktop Architecture Improvements
+
+> **Goal:** Make daily queue curation, multi-account management, and error recovery noticeably faster and less error-prone, while breaking up `App.tsx` so the UI stays crisp under load.
+
+### 2.1 Refactor `App.tsx` & Eliminate Log-Driven Table Re-Renders
+- **Files:**
+  - `packages/desktop/src/renderer/src/App.tsx` (currently 1,701 lines)
+  - New focused components/hooks under `packages/desktop/src/renderer/src/`:
+    - `components/Sidebar.tsx`
+    - `components/LogDrawer.tsx`
+    - `components/QueueWorkspace.tsx`
+    - `hooks/useKeyboardShortcuts.ts`
+- **Why:** Currently, every `job-stage` or `log` IPC event triggers `setLogs()` at the root of `App.tsx`, re-rendering all `JobRow` components and recreating inline `onChange`/`onRemove` closures.
+- **Implementation:**
+  1. Wrap `JobRow` and `CompletedRow` in `React.memo`, changing `onChange(patch)` → `onChange(id, patch)` and `onRemove()` → `onRemove(id)` so callbacks stay referentially stable via `useCallback`.
+  2. Extract `Sidebar`, `LogDrawer`, and `QueueWorkspace` out of `App.tsx`.
+  3. Fix `AccountChip` lock label (`AccountChip.tsx:27`): instead of always saying `"Locked by CLI"`, display `"Locked by CLI"` when `lockSource` isn't `'desktop'`, or `"Busy (sync/login)"` when another desktop operation holds the lock.
+
+### 2.2 Queue Productivity: Multi-Select, Bulk Edit, Reordering & Smart Schedule Fix
+- **Files:**
+  - `packages/desktop/src/renderer/src/components/JobRow.tsx`
+  - `packages/desktop/src/renderer/src/components/QueueWorkspace.tsx` (extracted from `App.tsx`)
+  - `packages/desktop/src/renderer/src/components/ConfirmModal.tsx`
+  - `packages/desktop/src/renderer/src/styles.css`
+- **Features:**
+  1. **Row Selection & Floating Bulk Action Bar:**
+     - Add a checkbox column (with header Select All / indeterminate state) to the Queue table.
+     - When ≥1 row is selected, display a compact contextual bar above the table:
+       - **Visibility** (`Everyone` / `Friends` / `Private`)
+       - **Flags** (toggle `AI`, `Draft`, `Comment`, `Duet`, `Stitch` across selected)
+       - **Append Hashtags…** (small popover to append e.g. `#fyp #brand` to all selected captions without exceeding 2,200 chars)
+       - **Clear Schedules**, **Copy to Accounts**, **Remove Selected**
+  2. **Queue Reordering:**
+     - Add subtle Up/Down buttons (or drag-handle reordering) on `JobRow` so users can control upload/stagger order before running **Bulk Schedule**.
+  3. **One-Click "Shift Past Schedules Forward":**
+     - If one or more queued rows have `validateRowSchedule() === 'error'` (e.g., queue sat overnight and slots are now <20 min ahead), display a subtle inline warning bar above the queue AND in `ConfirmModal` with a **"Fix Invalid Schedules"** button that opens `BulkModal` pre-targeted at runnable rows or shifts invalid slots forward by the account's default interval starting at `now + 30m` (rounded to 5-min grid).
+  4. **Sidecar Caption Indicator:**
+     - When a row's caption was loaded from `<video>.txt`, show a subtle `TXT` pill in `.caption-meta` so users immediately trust that their sidecar file was picked up.
+
+### 2.3 Actionable Auth, Error Recovery & Settings Ergonomics
+- **Files:**
+  - `packages/desktop/src/renderer/src/components/SettingsModal.tsx`
+  - `packages/desktop/src/renderer/src/components/JobRow.tsx`
+  - `packages/desktop/src/renderer/src/components/AccountsOverview.tsx`
+  - `packages/desktop/src/main/ipc.ts` & `preload/index.{ts,d.ts}`
+- **Improvements:**
+  1. **Settings Modal Upgrades (`SettingsModal.tsx`):**
+     - Add a **Browse…** button next to **Browser path** (new IPC `system:pick-browser` opening a file picker for `.app` / `.exe` / executable) + a live detection status line (`Detected: Google Chrome` in green, or `No browser detected` in amber).
+     - Add an **Open Data Folder** button (IPC `system:open-data-dir` calling `shell.openPath(dataDir())`) so users can access `failures/`, `queue.json`, and `cookies.txt` in one click.
+     - Add a **Re-run Setup Wizard** button.
+  2. **Inline Signed-Out Banner & Clickable Session Refresh:**
+     - When the active account is signed out (`!currentAccount.signedIn`), show a slim, dismissible banner below the workspace tabs: *"This account isn't signed in to TikTok yet."* with **Sign In** and **Import Chrome Cookies** buttons.
+     - Allow clicking `AccountChip` to force a fresh session check (bypassing the 5-minute auto-check cache) with a tooltip `"Click to re-check session"`.
+  3. **Actionable Row Errors (`JobRow.tsx`):**
+     - If `job.error` matches `/captcha|login|expired|signed in/i`, render a one-click **"Retry with browser visible"** button next to the failure screenshot link.
+  4. **Queued Account Cancellation (`AccountsOverview.tsx` & `Sidebar.tsx`):**
+     - When `account.queued` is true (waiting in `pendingBatch`), show a `Queued` badge and a **Cancel** button that calls `window.api.queue.stop(account.id)`.
+  5. **Global Keyboard Shortcuts (`useKeyboardShortcuts.ts`):**
+     - Keep `Cmd/Ctrl+0` (Overview) and `Cmd/Ctrl+1…9` (Accounts), and add:
+       - `Cmd/Ctrl+,` → Open Settings
+       - `Cmd/Ctrl+/` or `F1` → Open Help Center
+       - `Cmd/Ctrl+O` → Add Videos
+       - `Cmd/Ctrl+Shift+O` → Add Folder
+       - `Cmd/Ctrl+B` → Open Bulk Schedule (when schedulable rows exist)
+       - `Cmd/Ctrl+L` → Toggle Activity Log
+       - `Cmd/Ctrl+Enter` → Open Run Confirmation (when runnable rows exist)
 
 ---
 
-## 2. Medium Polish & Edge Cases
+## Phase 3 — First-Time Setup Wizard
 
-### 2.1 `AccountSettingsModal` Should Allow Combining Bulk Schedule Defaults
-- **File**: `packages/desktop/src/renderer/src/components/AccountSettingsModal.tsx` (lines 17–49, 73, 96–101, 250–275)
-- **Problem**: Currently uses a single mutually exclusive dropdown (`Every 12h` OR `Every 1d` OR `Jitter 15m` OR `Quiet 09:00-21:00`), so you cannot set both `Every 12h` and `Quiet 09:00-21:00` or custom values like `6h`.
-- **Exact Fix**: Replace `bulk` dropdown with 3 optional text inputs in a clean compact row/grid:
-  - `bulkEvery` (placeholder `"e.g. 12h, 1d"`)
-  - `bulkJitter` (placeholder `"e.g. 15m"`)
-  - `bulkWindow` (placeholder `"e.g. 09:00-21:00"`)
-  - On save:
-    ```ts
-    bulkEvery: bulkEvery.trim() || undefined,
-    bulkJitter: bulkJitter.trim() || undefined,
-    bulkWindow: bulkWindow.trim() || undefined
-    ```
+> **Goal:** Take a brand-new user from fresh install to a verified browser, created account, signed-in TikTok session, and sensible defaults in under 90 seconds — with zero friction and full skipability.
 
-### 2.2 Sync `signedIn` / `lastSignedIn` Consistently on `library:sync`
-- **Files**: `packages/core/src/uploader/library.ts` (lines 396–403), `packages/desktop/src/main/ipc.ts` (lines 455–464)
-- **Exact Fix**:
-  1. In `packages/core/src/uploader/library.ts` (line 396), always persist `lastSignedIn: true, lastCheckedAt` on successful sync (not only `if (handle)`):
-     ```ts
-     updateAccount(accountId, {
-       ...(handle ? { handle } : {}),
-       lastSignedIn: true,
-       lastCheckedAt: new Date().toISOString()
-     })
-     ```
-  2. In `packages/desktop/src/main/ipc.ts` inside `library:sync`:
-     ```ts
-     if (result.ok) {
-       signedIn.set(accountId, true)
-     } else if (!result.locked && /login|expired|signed in/i.test(result.message)) {
-       signedIn.set(accountId, false)
-       updateAccount(accountId, { lastSignedIn: false, lastCheckedAt: new Date().toISOString() })
-     }
-     ```
+### 3.1 Persistence & Trigger Rules
+- **Files:** `packages/core/src/types.ts`, `packages/core/src/settings.ts`, `packages/desktop/src/renderer/src/App.tsx`
+- **Data Model:**
+  - Add `onboardingCompleted?: boolean` to `Settings` (default `undefined` in `DEFAULT_SETTINGS`, treated as `false` when no accounts exist).
+- **Smart Trigger Logic (in `App.tsx` bootstrap):**
+  - If `list.length > 0 && loaded.onboardingCompleted === undefined`: silently persist `{ onboardingCompleted: true }` so **existing users upgrading never see the wizard unexpectedly**.
+  - If `list.length === 0 && !loaded.onboardingCompleted`: open `<OnboardingWizard />` automatically on launch.
+  - Always re-openable anytime via **Help → Run Setup Wizard** or **Settings → Re-run Setup Wizard**.
 
-### 2.3 Table Layout & Interaction Polish
-1. **Never put `display: flex` directly on `<td>` inside `table-layout: fixed`** (`AccountsOverview.tsx` lines 214 & 251, `styles.css` lines 2567 & 2644):
-   - Keep `<td>` as a normal table cell and wrap its children inside `<div className="account-cell">...</div>` and `<div className="actions-cell">...</div>`.
-   - Also set explicit column widths on `.overview-table th` (e.g. Account `26%`, Session `20%`, Queue `22%`, Next Slot `14%`, Actions `18%`).
-2. **Disable Overview per-row `Run` button when queue has 0 runnable videos** (`AccountsOverview.tsx` line 264):
-   - Change `disabled={!account.signedIn || account.locked}` to:
-     `disabled={!account.signedIn || account.locked || account.pendingCount + account.failedCount === 0}`
-3. **Tidy `JobRow` row actions** (`JobRow.tsx` lines 166–186, `styles.css`):
-   - Wrap the `Copy to accounts` button and `Remove` button inside `<div className="row-actions">` (`display: flex; align-items: center; gap: 4px; margin-top: 8px;`) and remove `float: right` from `.status-cell .remove-btn` so buttons align cleanly inside the `118px` column.
-4. **Skip redundant headless `auth.status` launch when recently checked** (`App.tsx` lines 264–290):
-   - In the auto session-check `useEffect`, check `accountsRef.current.find((a) => a.id === accountId)?.lastCheckedAt`. If it was checked less than `5 * 60_000` ms (5 minutes) ago, skip launching headless Chromium automatically. This makes switching between accounts instant and avoids lock collisions with **Sync Videos**.
+### 3.2 Four-Step Desktop Wizard (`OnboardingWizard.tsx`)
+- **Component:** `packages/desktop/src/renderer/src/components/OnboardingWizard.tsx` (reuses `<Modal size="lg">` styling and CSS tokens from `styles.css`).
+- **Step Indicator:** Clean 4-step progress bar (`1. Browser` → `2. Account` → `3. Sign In` → `4. Defaults`), with **Back**, **Skip setup**, and primary **Continue** buttons.
+
+| Step | Title | What the User Sees & Does | IPC / Core Calls |
+|---|---|---|---|
+| **1** | **Welcome & Browser Check** | 2-sentence explanation ("Drives your own Chrome, Brave, or Edge locally — no API keys, no cloud"). Live status card showing detected browser + path, or amber warning with **Get Chrome** + **Browse…** + **Re-check**. Optional quick **Appearance** segmented control (`System / Light / Dark`). | `system:diagnostics`, `system:pick-browser`, `settings:set`, `shell:open-external` |
+| **2** | **Create Your First Account** | Account name input (default placeholder `"Brand Main"`), optional **Color accent** swatches, optional **Linked source folder** picker with hint (*"Link a folder to scan new videos in one click"*). If an account was already created during this wizard run and the user went Back, updates it instead of creating a duplicate. | `accounts:add`, `accounts:update`, `videos:pick-folder` |
+| **3** | **Connect to TikTok** | Two clear cards side-by-side: **(A) Sign In with Browser (Recommended)** — launches headed browser window, shows spinner + *"Finish signing in to TikTok in the browser window that opened"* + auto-shows green checkmark on completion; **(B) Import Chrome Cookies** — opens `ImportCookiesModal` (supports DevTools `sessionid`, JSON, or Netscape `.txt`). Includes **"Skip for now"** link so users can stage videos before signing in. | `auth:login`, `auth:import-cookies-text`, `auth:import-cookies` |
+| **4** | **Defaults & Ready to Upload** | Plain-English quick settings: **Schedule horizon** (`10 days — Standard` vs `30 days — TikTok Studio`), **Default visibility** (`Everyone` / `Friends` / `Private`), **Default AI-generated label** (`On` / `Off`), **Upload mode** (`Headless in background` vs `Show browser`). Finish footer with **"Add First Videos"** (completes wizard + opens video picker), **"Add Folder"**, or **"Go to Workspace"**. | `settings:set({ ..., onboardingCompleted: true })`, `videos:pick` / `videos:pick-folder` |
+
+- **Edge Cases to Handle:**
+  - If the user closes the wizard via `Esc` / `×` / **Skip setup**, prompt or persist `onboardingCompleted: true` so it doesn't nag on every launch, and show a toast: *"You can re-run the setup wizard anytime from Help."*
+  - If the browser is missing at Step 1, still allow **Skip** (in case they want to install Chrome later), but warn at Step 3 before launching `auth:login`.
+
+### 3.3 Optional CLI Onboarding (`tiktok-up init`)
+- **File:** `packages/cli/src/index.ts`
+- Add `tiktok-up init` interactive TTY command using Node's built-in `node:readline/promises` (zero new dependencies):
+  1. Checks writable data dir & runs `detectBrowsers()` (prints detected browser or instructions to set `CHROME_PATH`).
+  2. Prompts for default account ID & label (creates via `addAccount`, saves as `settings.defaultAccount`).
+  3. Asks schedule horizon (`10` or `30`) and default AI label (`y/n`), saves to `settings.json`.
+  4. Offers to launch `loginInteractive` now (`Y/n`).
+  5. Prints a ready-to-run `tiktok-up upload ./clips --dry-run` example.
+- Non-TTY invocation exits with `ExitCode.Usage` and prints the equivalent non-interactive commands.
 
 ---
 
-## 3. Verification Checklist
+## Phase 4 — Help File, User Guide & In-App Help Center
 
-The commands below already pass at `667eb4a`; re-run them after any follow-up change.
+> **Goal:** Deliver complete, clear, zero-jargon documentation for both Desktop and CLI users, available both as standalone Markdown files in `docs/` and offline inside the Desktop app.
 
+### 4.1 Complete User Guide (`docs/USER_GUIDE.md`)
+Create `docs/USER_GUIDE.md` structured as a progressive walkthrough:
+1. **Overview & Requirements** — Desktop vs CLI (shared profiles), supported OSes, browser requirement (Chrome → Brave → Edge auto-discovery order, matching `159bba1`).
+2. **Installation & First Launch** — macOS Gatekeeper (right-click → Open + `xattr -dr com.apple.quarantine` fix), Windows SmartScreen ("More info → Run anyway"), Linux AppImage/deb, and building CLI from source (`npm run build:cli && npm link packages/cli`).
+3. **First-Time Setup** — Walkthrough of the 4-step Setup Wizard (Desktop) and `tiktok-up init` (CLI).
+4. **Managing Accounts & Signing In**:
+   - Adding, labeling, grouping, color-coding, and deleting accounts.
+   - Method A: **Sign In** (headed browser, handles QR / 2FA / captcha).
+   - Method B: **Import Chrome Cookies** (DevTools `sessionid`, Cookie-Editor JSON, Netscape `.txt`, Cookie header) and **Export Cookies**.
+   - Linked source folders, per-account subfolder toggle, and per-account defaults (visibility, AI label, 10/30-day horizon, bulk defaults).
+5. **Building & Editing Your Upload Queue**:
+   - Drag-and-drop onto the workspace OR directly onto any sidebar account.
+   - Add Videos, Add Folder, Subfolders toggle, and Scan Folder.
+   - How captions work: `<video>.txt` sidecar files vs cleaned filename fallback, 150-char feed truncation warning, 2,200-char hard limit, `#hashtags` and `@mentions`.
+   - Per-row flags (Visibility, Draft, AI label, Comment, Duet, Stitch), multi-select bulk actions, reordering, and **Copy to Accounts**.
+6. **Scheduling & Bulk Staggering**:
+   - TikTok's scheduling rules (5-minute grid, ≥20 min lead time, 10-day standard / 30-day Studio cap, Draft & Private exclusions).
+   - Bulk Schedule explained with concrete examples (`every: 12h`, `jitter: 15m`, `window: 09:00-21:00`, overnight wrapping like `22:00-02:00`).
+   - Fine-tuning individual slots and fixing expired schedules.
+7. **Running Uploads & Multi-Account Overview**:
+   - Pre-Run Confirmation modal, Headless vs **Show browser**, live progress bar, graceful **Stop** (`Stopping…`), Activity Log & failure screenshots.
+   - **Completed** tab (Re-queue, Remove, Clear All Completed).
+   - **All Accounts** overview: KPI cards, group filter pills, **Check All Sessions**, **Run All Ready**, `maxConcurrentAccounts` parallel cap and queued draining.
+8. **TikTok Library**:
+   - Syncing published/scheduled/draft/private posts from TikTok Studio, **Load more**, searching/filtering, metrics, and local poster caching.
+9. **CLI (`tiktok-up`) & Unattended Automation**:
+   - Full command reference (`accounts`, `login`, `auth`, `cookies`, `upload`, `queue`, `doctor`, `init`).
+   - `--dry-run`, `--json` NDJSON event schema, exit codes `0–6`.
+   - Ready-to-paste examples for **cron** (macOS/Linux), **launchd** (macOS), and **Task Scheduler** (Windows), plus `account.lock` concurrency safety.
+10. **Data Directory, Privacy & Backups**:
+    - Exact paths per OS, `TIKTOK_UPLOADER_HOME`, what each file stores, `0600` permissions, and how to back up or migrate accounts to a new computer.
+
+### 4.2 Quick-Reference Help & Troubleshooting File (`docs/HELP.md`)
+Create `docs/HELP.md` optimized for fast lookups when something goes wrong or a user forgets a syntax/shortcut:
+1. **Quick Reference Cheat Sheet**:
+   - Desktop keyboard shortcuts table
+   - Bulk schedule & CLI syntax cheat sheet (`start`, `every`, `jitter`, `window`)
+   - Supported video extensions (`mp4`, `mov`, `avi`, `wmv`, `flv`, `webm`, `mkv`, `m4v`, `3gp`, `3g2`, `gif`)
+   - CLI exit codes (`0–6`) and when each happens
+2. **Troubleshooting Playbook (Symptom → Likely Cause → Step-by-Step Fix)**:
+   - *"No Chrome, Edge or Brave found"*
+   - *macOS says "TikTok Uploader is damaged" / Windows SmartScreen blocks launch*
+   - *"Not signed in" / session expired / login redirect / Captcha challenge (exit code 3)*
+   - *"Locked by CLI" or exit code 4 (including how stale locks self-heal)*
+   - *"Slot is not schedulable" / calendar date disabled*
+   - *Upload fails mid-form or hangs on processing (using failure screenshots + `tiktok-up doctor` + `selectors.ts`)*
+   - *TikTok Library sync returns "Access Denied" or 0 videos*
+   - *Captions missing sidecar text or hashtags not turning into links*
+   - *Bulk Run skips accounts or sits in Queued*
+3. **Frequently Asked Questions (FAQ)** — privacy/local-only cookies, parallel accounts, closing laptop lid (`powerSaveBlocker`), CLI + Desktop coexistence, TikTok Studio 30-day eligibility.
+
+### 4.3 In-App Help Center & Contextual Help (`packages/desktop`)
+- **Files:**
+  - New: `packages/desktop/src/renderer/src/helpContent.ts` (typed sections, troubleshooting entries, shortcuts table — bundled offline, zero network calls, fully CSP-compliant)
+  - New: `packages/desktop/src/renderer/src/components/HelpModal.tsx`
+  - Update: `packages/desktop/src/renderer/src/components/Icons.tsx` (add `HelpCircleIcon`, `SparklesIcon`, `FolderOpenIcon`)
+  - Update: `packages/desktop/src/renderer/src/App.tsx` / `Sidebar.tsx` (add **Help** button next to **Settings** in `.sidebar-footer`)
+  - Update: `packages/desktop/src/main/index.ts` (add native application menu with **Help → Quick Help & Shortcuts**, **Help → Setup Wizard**, **Help → Open Data Folder**, **Help → User Guide (GitHub)**)
+  - Update: `packages/desktop/src/main/ipc.ts` (`shell:open-external` allowlist: permit `https://github.com/smurfiez/tiktok-uploader/...` so "Open Full User Guide on GitHub" works securely without relaxing the domain allowlist!)
+- **HelpModal Design (`size="lg"`):**
+  - Top search input filtering across all help cards & troubleshooting items live.
+  - 4 tabs:
+    1. **Quick Start** — 5-step visual workflow (Add Account → Sign In → Drop Videos → Bulk Schedule → Run) + sidecar `.txt` caption tip + **"Run Setup Wizard"** button.
+    2. **Scheduling & Rules** — 5-min grid, 20-min lead, 10 vs 30 days, jitter & quiet-window examples, Draft/Private rules, caption limits (150 / 2,200).
+    3. **Troubleshooting** — Accordion/card list of the top 8 errors with direct action buttons where applicable (e.g., *"Open Settings → Browser Path"*, *"Open Data Folder"*, *"Copy Diagnostics"*).
+    4. **Shortcuts & System Info** — Keyboard shortcuts table (OS-aware `Cmd` vs `Ctrl`) + live diagnostics panel (App version, OS, detected browser path, data directory with **Open Folder** & **Copy Path** buttons).
+- **Contextual `?` Hints:**
+  - Add compact `?` tooltip/link buttons inside `BulkModal` (explains `every`, `jitter`, `window` formats) and `AccountSettingsModal` (explains 10 vs 30 days and linked source folder) that open `HelpModal` directly to the relevant tab.
+
+### 4.4 CLI Built-In Help & Docs Sync
+- **Files:** `packages/cli/src/index.ts`, `README.md`, `docs/index.html`
+- **Changes:**
+  1. Add `.addHelpText('after', ...)` examples to `tiktok-up`, `upload`, `login`, `cookies`, `queue`, and `doctor` in `packages/cli/src/index.ts`, and support `parseCookieInput()` in `tiktok-up cookies import` (so CLI accepts JSON / header / `sessionid` / Netscape `.txt` just like Desktop, plus `--verify`).
+  2. Update `README.md`:
+     - Fix browser discovery order (`Chrome, Brave, Edge` per `159bba1`).
+     - Link prominently to `docs/USER_GUIDE.md` and `docs/HELP.md` near the top.
+  3. Update `docs/index.html`:
+     - Fix browser discovery text (`Chrome, Brave, or Edge`) and add links to the User Guide & Troubleshooting docs in the header/quick-start section.
+
+---
+
+## IPC & Type Contract Summary (All Additions)
+
+Keep `packages/core/src/types.ts`, `packages/desktop/src/main/ipc.ts`, `packages/desktop/src/preload/index.ts`, and `packages/desktop/src/preload/index.d.ts` synchronized:
+
+| Layer | Addition | Signature / Purpose |
+|---|---|---|
+| `core/types.ts` | `Settings.onboardingCompleted?: boolean` | Persists wizard completion |
+| `core/types.ts` | `AccountSummary.queued: boolean` | True when account is waiting in `pendingBatch` |
+| `core/types.ts` | `VideoItem.hasSidecar?: boolean` | True when caption came from `<video>.txt` |
+| `core/browser.ts` | `detectBrowsers(configuredPath?)` | Non-launching Chromium binary discovery |
+| `core/videos.ts` | `defaultCaption(path)`, `inspectVideo(path)` | Unified sidecar → filename caption resolution |
+| `IPC` | `videos:inspect` | `(paths: string[], options?: { recursive?: boolean }) => Promise<VideoItem[]>` |
+| `IPC` | `system:diagnostics` | `() => Promise<{ appVersion: string; platform: string; dataDir: string; browser: BrowserDetectionResult }>` |
+| `IPC` | `system:pick-browser` | `() => Promise<string | null>` |
+| `IPC` | `system:open-data-dir` | `() => Promise<{ ok: boolean }>` |
+| `IPC` | `menu:action` (main → renderer) | `'open-help' \| 'open-wizard' \| 'open-settings'` |
+
+---
+
+## Implementation Order & Verification Checklist
+
+Execute phases sequentially (each phase should leave `typecheck` and `test` green):
+
+1. **Phase 1 (Core Bugs & Performance):** `1.1` → `1.2` → `1.3` → `1.4` → `1.5`
+2. **Phase 2 (Desktop Refactor & UX):** `2.1` → `2.2` → `2.3`
+3. **Phase 3 (First-Time Setup Wizard):** `3.1` → `3.2` → `3.3`
+4. **Phase 4 (Docs & In-App Help):** `4.1` → `4.2` → `4.3` → `4.4`
+
+### Automated Verification (Run After Each Phase & Before Done)
 ```bash
 npm run typecheck
 npm test
 npm run build:cli
 npm run build -w @tiktok-uploader/desktop
-rg -n "window\.confirm|window\.alert|file-id|account-id" packages/desktop/src/renderer/src
 ```
 
-### Confirm Each Fix Manually (`npm run dev:desktop`)
-- [ ] **30-day per-account horizon**: Set an account's Schedule Horizon override to `30 days` (while global Settings is `10 days`) → open **Bulk Schedule** and stagger 15 days out → preview succeeds and Apply works.
-- [ ] **Bulk defaults**: Set `Every: 6h`, `Jitter: 15m`, `Quiet window: 09:00-21:00` in **Account Settings** → reopen **Bulk Schedule** → all three pre-fill cleanly.
-- [ ] **Run All Ready draining**: With 3 ready accounts and `Max parallel accounts = 1`, click **Run All Ready** → toast reports 1 started, 2 queued; when account #1 finishes, account #2 starts automatically.
-- [ ] **Graceful Stop**: Click **Stop** during a run → button shows `Stopping…` (disabled) until `queue-done` fires, never prematurely re-enabling `Run`.
-- [ ] **Overview table**: Borders and vertical alignment across all columns render cleanly; `Run` is disabled on accounts with 0 pending/failed videos.
-- [ ] **Fast account switching**: After **Check All Sessions**, clicking through accounts switches immediately without spawning headless Chromium on every click.
-- [ ] **TikTok Library**: Sync waits for real API / video links instead of breaking on a skeleton row, and updates `signedIn` / `lastCheckedAt` cleanly.
+### New Unit Tests to Add (`Vitest`)
+- `packages/core/tests/schedule.test.ts`: `calendarSteps(m, m) === 0` for same month.
+- `packages/core/tests/videos.test.ts`: `listVideos()` and `inspectVideo()` prefer `<video>.txt` sidecar, fall back to `filenameTitle()`, set `hasSidecar`, and accept `3gp`/`3g2`/`gif`.
+- `packages/core/tests/browser-detect.test.ts`: `detectBrowsers()` honors `CHROME_PATH` > `configuredPath` > Chrome > Brave > Edge order without spawning a browser.
+- `packages/core/tests/queue.test.ts`: missing/zero-byte video file fails pre-flight immediately without launching a browser; failure screenshot retention keeps newest 30 files.
+- `packages/cli/tests/cli.test.ts`: `cookies import` auto-detects JSON/Netscape/`sessionid`; `upload --dry-run` falls back to `filenameTitle` and respects `--no-filename-caption`.
+
+### Manual Smoke Checklist (`npm run dev:desktop`)
+- [ ] **Fresh launch (`TIKTOK_UPLOADER_HOME=/tmp/tt-fresh npm run dev:desktop`)**: First-Time Wizard opens automatically → Step 1 detects installed Chrome/Brave/Edge → Step 2 creates account → Step 3 Sign In or Skip works → Step 4 saves defaults and lands in workspace.
+- [ ] **Existing profile upgrade**: Launch with existing accounts and `onboardingCompleted` unset → wizard does NOT auto-open; still accessible via **Help → Run Setup Wizard**.
+- [ ] **Same-month schedule**: Schedule a video 1 hour from now (same calendar month) → `pickDate()` selects the day without clicking Previous month.
+- [ ] **Sidecar captions**: Add a folder containing `clip.mp4` + `clip.txt` via Add Videos, Add Folder, and drag-and-drop → caption pre-fills from `clip.txt` with `TXT` badge in all three paths.
+- [ ] **Bulk row actions & schedule fix**: Select 3 rows → bulk-append hashtag & change visibility → test "Fix Invalid Schedules" on a past slot.
+- [ ] **Queued account cancel**: With `maxConcurrentAccounts = 1` and 2 ready accounts, click **Run All Ready** → account #2 shows `Queued` + **Cancel** → clicking Cancel removes it cleanly.
+- [ ] **In-app Help & Diagnostics**: Press `F1` / `Cmd+/` (or click **Help** in sidebar) → search `"captcha"` → verify Troubleshooting card appears → click **Open Data Folder** and verify Finder/Explorer opens `<dataDir>`.
+- [ ] **Library repeat sync**: Sync TikTok Library twice → second sync skips already-cached covers and completes noticeably faster.
