@@ -231,8 +231,9 @@ export function partsInZone(
   }
 }
 
-/** Months to step forward, or a single step back for far dates. */
+/** Months to step forward, or a single step back for far dates. 0 means no step. */
 export function calendarSteps(currentMonth: number, targetMonth: number): number {
   const delta = (((targetMonth - currentMonth) % 12) + 12) % 12
-  return delta >= 1 && delta <= 2 ? delta : -1
+  if (delta === 0) return 0
+  return delta <= 2 ? delta : -1
 }

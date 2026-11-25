@@ -345,12 +345,14 @@ async function pickDate(page: Page, month: number, day: number): Promise<void> {
   if (shown === 0) throw new Error('Could not read the calendar month')
 
   const steps = calendarSteps(shown, month)
-  const arrows = page.locator(SELECTORS.schedule.calendarArrows)
 
-  if (steps === -1) {
-    await arrows.first().click()
-  } else {
-    for (let step = 0; step < steps; step++) await arrows.last().click()
+  if (steps !== 0) {
+    const arrows = page.locator(SELECTORS.schedule.calendarArrows)
+    if (steps === -1) {
+      await arrows.first().click()
+    } else {
+      for (let step = 0; step < steps; step++) await arrows.last().click()
+    }
   }
 
   const days = page.locator(SELECTORS.schedule.calendarValidDays)

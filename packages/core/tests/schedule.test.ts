@@ -297,8 +297,8 @@ describe('calendarSteps', () => {
     expect(calendarSteps(11, 1)).toBe(2)
   })
 
-  it('steps back for the same or a far month', () => {
-    expect(calendarSteps(1, 1)).toBe(-1)
+  it('stays put for the same month and steps back for a far month', () => {
+    expect(calendarSteps(1, 1)).toBe(0)
     expect(calendarSteps(1, 4)).toBe(-1)
     expect(calendarSteps(1, 11)).toBe(-1)
   })
