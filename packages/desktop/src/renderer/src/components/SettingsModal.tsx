@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Settings, ThemeMode, Visibility } from '@tiktok-uploader/core'
 import { VISIBILITIES, errText } from '../utils'
 import { MonitorIcon, MoonIcon, SunIcon } from './Icons'
@@ -32,20 +32,23 @@ export function SettingsModal({ settings, onClose, onSaved }: SettingsModalProps
   const [busy, setBusy] = useState(false)
   const [picking, setPicking] = useState(false)
   const [diagnostics, setDiagnostics] = useState<Diagnostics | null>(null)
+  const diagnosticsSeq = useRef(0)
 
-  const refreshDiagnostics = useCallback(async (path: string) => {
-    try {
-      setDiagnostics(await window.api.system.diagnostics(path.trim() || undefined))
-    } catch {
-      setDiagnostics(null)
-    }
-  }, [])
-
-  // Re-check on open and whenever the path changes, so a bad path is visible
-  // before it is saved.
+  // Debounced: typing a path must not stat every prefix, and a slow response to
+  // an earlier edit must not overwrite the latest one.
   useEffect(() => {
-    void refreshDiagnostics(browserPath)
-  }, [browserPath, refreshDiagnostics])
+    const seq = ++diagnosticsSeq.current
+    const timer = window.setTimeout(() => {
+      void window.api.system.diagnostics(browserPath.trim() || undefined)
+        .then((next) => {
+          if (seq === diagnosticsSeq.current) setDiagnostics(next)
+        })
+        .catch(() => {
+          if (seq === diagnosticsSeq.current) setDiagnostics(null)
+        })
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [browserPath])
 
   async function browse() {
     setPicking(true)
@@ -54,7 +57,6 @@ export function SettingsModal({ settings, onClose, onSaved }: SettingsModalProps
       const picked = await window.api.system.pickBrowser()
       if (!picked) return
       setBrowserPath(picked)
-      await refreshDiagnostics(picked)
     } catch (e) {
       setError(errText(e))
     } finally {

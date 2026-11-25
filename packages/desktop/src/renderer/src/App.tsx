@@ -11,7 +11,7 @@ import type {
   VideoItem
 } from '@tiktok-uploader/core'
 import type { LogLine, ToastItem } from './utils'
-import { baseName, errText, newJob, shiftInvalidSchedules, stamp, validateRowSchedule } from './utils'
+import { baseName, errText, isAuthFailure, newJob, shiftInvalidSchedules, stamp, validateRowSchedule } from './utils'
 import { AccountChip } from './components/AccountChip'
 import { AccountSettingsModal } from './components/AccountSettingsModal'
 import { BrowserHelpModal } from './components/BrowserHelpModal'
@@ -333,7 +333,11 @@ export default function App() {
           break
         }
         case 'auth-required': {
-          addLog(`${prefix}${event.message}`, 'error')
+          // Never surface the `tiktok-up login --account <id>` CLI hint in the UI.
+          const clean = /tiktok-up login/i.test(event.message)
+            ? "This account isn't signed in to TikTok"
+            : event.message
+          addLog(`${prefix}${clean}`, 'error')
           setRunningAccounts((prev) => {
             const next = new Set(prev)
             next.delete(targetId)
@@ -344,7 +348,7 @@ export default function App() {
             next.delete(targetId)
             return next
           })
-          pushToast(`${labelOf(targetId)}: ${event.message}`, 'error')
+          pushToast(`${labelOf(targetId)}: ${clean}`, 'error')
           refreshSoon()
           break
         }
@@ -669,8 +673,8 @@ export default function App() {
     [addLog, commit, pushToast]
   )
 
-  const signIn = useCallback(async () => {
-    if (!currentAccount) return
+  const signIn = useCallback(async (): Promise<boolean> => {
+    if (!currentAccount) return false
     setBusy(true)
     addLog(`Opening a browser window to sign in ${currentAccount.label}…`)
     try {
@@ -678,10 +682,12 @@ export default function App() {
       addLog(result.message, result.ok ? 'info' : 'error')
       pushToast(result.message, result.ok ? 'ok' : 'error')
       await refreshAccounts()
+      return result.ok
     } catch (e) {
       const message = `Sign in failed: ${errText(e)}`
       addLog(message, 'error')
       pushToast(message, 'error')
+      return false
     } finally {
       setBusy(false)
     }
@@ -832,6 +838,19 @@ export default function App() {
       const account = accountIdRef.current
       const target = jobsRef.current.find((job) => job.id === id)
       if (!account || !target) return
+      // `runQueue` closes the browser as soon as ensureAuthenticated fails, so a
+      // captcha/login failure must be solved in the dedicated login window first.
+      if (isAuthFailure(target.error)) {
+        const signedIn = await signIn()
+        if (!signedIn) {
+          const message = 'Sign in did not complete — the video was not retried'
+          addLog(message, 'error')
+          pushToast(message, 'error')
+          return
+        }
+      }
+      // The row may have been removed while the login window was open.
+      if (!jobsRef.current.some((job) => job.id === id)) return
       const next = jobsRef.current.map((job): Job =>
         job.id === id ? { ...job, status: 'pending', error: undefined, screenshot: undefined } : job
       )
@@ -866,7 +885,7 @@ export default function App() {
         setBusy(false)
       }
     },
-    [addLog, commit, pushToast]
+    [addLog, commit, pushToast, signIn]
   )
 
   const openImport = useCallback((account?: AccountSummary) => {
@@ -1290,7 +1309,6 @@ export default function App() {
               maxScheduleDays={maxScheduleDays}
               recursiveFolder={recursiveFolder}
               schedulableCount={schedulableCount}
-              signedOut={signedOut}
               showSignedOutBanner={signedOut && !signedOutDismissed}
               onDismissSignedOut={() => setSignedOutDismissed(true)}
               onCopyToAccounts={accounts.length > 1 ? openCopy : undefined}

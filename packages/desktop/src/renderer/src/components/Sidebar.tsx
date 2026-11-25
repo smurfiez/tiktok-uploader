@@ -183,7 +183,7 @@ export function Sidebar({
                   {item.queued ? <span className="account-badge warn">Queued</span> : null}
                 </span>
               </button>
-              {item.queued ? (
+              {item.queued && !item.running ? (
                 <button
                   type="button"
                   className="btn danger sm account-cancel"

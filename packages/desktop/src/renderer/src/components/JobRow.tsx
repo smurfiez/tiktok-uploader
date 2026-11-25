@@ -8,14 +8,12 @@ import {
   baseName,
   fileExt,
   formatWhen,
+  isAuthFailure,
   isoToLocal,
   localToIso,
   validateRowSchedule
 } from '../utils'
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, CopyPlusIcon, FilmIcon, TrashIcon } from './Icons'
-
-/** Failures a human can clear by hand in a visible browser. */
-const RECOVERABLE = /captcha|login|expired|signed in/i
 
 export interface JobRowProps {
   job: Job
@@ -73,7 +71,7 @@ export const JobRow = memo(function JobRow({
   const disabledReason = job.draft ? 'Drafts cannot be scheduled' : 'Private posts cannot be scheduled'
   const check = validateRowSchedule(job.schedule, maxScheduleDays)
   const screenshot = job.screenshot
-  const recoverable = job.status === 'failed' && Boolean(job.error && RECOVERABLE.test(job.error))
+  const recoverable = job.status === 'failed' && isAuthFailure(job.error)
 
   // Every callback is id-based so the parent can pass stable functions.
   const change = (patch: Partial<Job>) => onChange(job.id, patch)

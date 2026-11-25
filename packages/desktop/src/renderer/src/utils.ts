@@ -77,6 +77,11 @@ export function lockLabel(source?: string): string {
   return source ? `Locked by ${source}` : 'Locked by another process'
 }
 
+/** A failure the user can clear by solving a captcha or signing in. */
+export function isAuthFailure(error?: string): boolean {
+  return Boolean(error && /captcha|login|expired|signed in/i.test(error))
+}
+
 export function newJob(
   path: string,
   title: string,

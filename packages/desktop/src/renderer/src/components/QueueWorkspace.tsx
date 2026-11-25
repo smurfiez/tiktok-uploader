@@ -24,7 +24,6 @@ export interface QueueWorkspaceProps {
   maxScheduleDays: number
   recursiveFolder: boolean
   schedulableCount: number
-  signedOut: boolean
   /** Show the inline signed-out banner below the tabs. */
   showSignedOutBanner: boolean
   onDismissSignedOut: () => void
@@ -133,7 +132,6 @@ export function QueueWorkspace({
   maxScheduleDays,
   recursiveFolder,
   schedulableCount,
-  signedOut,
   showSignedOutBanner,
   onDismissSignedOut,
   onCopyToAccounts,
@@ -472,19 +470,6 @@ export function QueueWorkspace({
                   </button>
                 ) : null}
               </div>
-              {signedOut ? (
-                <div className="hint">
-                  Need to connect this account?{' '}
-                  <button type="button" className="text-link" onClick={onSignIn}>
-                    Sign In
-                  </button>{' '}
-                  or{' '}
-                  <button type="button" className="text-link" onClick={onImportCookies}>
-                    Import Chrome Cookies
-                  </button>
-                  .
-                </div>
-              ) : null}
             </div>
           ) : (
             <div className="queue-surface">
