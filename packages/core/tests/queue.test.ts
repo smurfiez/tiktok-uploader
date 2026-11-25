@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { accountDir } from '../src/paths'
 import { createJob, loadQueue, pruneFailureScreenshots, runQueue, saveQueue } from '../src/queue'
 import type { Settings } from '../src/types'
+import { BrowserNotFoundError } from '../src/uploader/browser'
 
 let home: string
 let previousHome: string | undefined
@@ -116,6 +117,29 @@ describe('runQueue', () => {
 
     expect(result.failed).toBe(1)
     expect(job.error).toContain('Video file is empty')
+  })
+
+  it('retries a stale running job instead of leaving it stranded', async () => {
+    const videoPath = join(home, 'stale.mp4')
+    writeFileSync(videoPath, 'video')
+    // a crash can leave a job 'running'; the run loop retries it, so must pre-flight
+    const job = { ...createJob({ videoPath }, settings), status: 'running' as const }
+
+    const previousChrome = process.env.CHROME_PATH
+    delete process.env.CHROME_PATH
+    try {
+      // reaching launchContext (and its error) proves pre-flight did not early-return
+      await expect(
+        runQueue({
+          accountId: 'main',
+          jobs: [job],
+          browserPath: '/nonexistent/chrome-for-test'
+        })
+      ).rejects.toBeInstanceOf(BrowserNotFoundError)
+    } finally {
+      if (previousChrome === undefined) delete process.env.CHROME_PATH
+      else process.env.CHROME_PATH = previousChrome
+    }
   })
 })
 

@@ -143,7 +143,8 @@ export async function runQueue(options: RunQueueOptions): Promise<RunQueueResult
   const unusable = new Set<Job>()
   let runnable = 0
   for (const job of options.jobs) {
-    if (job.status !== 'pending' && job.status !== 'failed') continue
+    // same condition as the run loop: a crashed 'running' job must be retried, not stranded
+    if (job.status === 'done' || job.status === 'skipped') continue
 
     const problem = preflightVideo(job.videoPath)
     if (!problem) {
