@@ -67,7 +67,7 @@ const COVER_LIMIT = 200
  * directory at COVER_LIMIT keeping the newest files. Housekeeping must never
  * fail a sync.
  */
-function pruneCovers(covers: string, keep: Set<string>): void {
+export function pruneCovers(covers: string, keep: Set<string>): void {
   try {
     const files = readdirSync(covers)
       .filter((name) => name.endsWith('.jpg'))

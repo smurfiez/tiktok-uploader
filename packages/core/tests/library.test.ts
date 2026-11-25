@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -6,7 +6,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { PATHS } from '../src/selectors'
 import type { AccountLibrary } from '../src/types'
-import { isBlockedPage, loadLibrary, parseCreatorApiPayload, saveLibrary } from '../src/uploader/library'
+import {
+  isBlockedPage,
+  loadLibrary,
+  parseCreatorApiPayload,
+  pruneCovers,
+  saveLibrary
+} from '../src/uploader/library'
 
 const seconds = (date: Date): number => Math.floor(date.getTime() / 1000)
 const inDays = (days: number): Date => new Date(Date.now() + days * 86_400_000)
@@ -253,5 +259,53 @@ describe('library cache', () => {
     saveLibrary('main', library)
     writeFileSync(join(home, 'profiles', 'main', 'library.json'), '{not json', 'utf8')
     expect(loadLibrary('main')).toBeNull()
+  })
+})
+
+describe('pruneCovers', () => {
+  let dir: string
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'tiktok-covers-'))
+  })
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  const write = (name: string, mtimeSeconds: number): void => {
+    const file = join(dir, name)
+    writeFileSync(file, 'jpg')
+    utimesSync(file, mtimeSeconds, mtimeSeconds)
+  }
+
+  it('removes a cover the library no longer references', () => {
+    write('1.jpg', 1000)
+    write('2.jpg', 2000)
+
+    pruneCovers(dir, new Set(['1']))
+
+    expect(readdirSync(dir)).toEqual(['1.jpg'])
+  })
+
+  it('keeps a referenced cover', () => {
+    write('1.jpg', 1000)
+
+    pruneCovers(dir, new Set(['1']))
+
+    expect(readdirSync(dir)).toEqual(['1.jpg'])
+  })
+
+  it('caps the directory at 200 covers, dropping the oldest', () => {
+    for (let index = 0; index < 205; index++) write(`${index}.jpg`, 1000 + index)
+
+    pruneCovers(dir, new Set(Array.from({ length: 205 }, (_, index) => String(index))))
+
+    const remaining = readdirSync(dir)
+    expect(remaining).toHaveLength(200)
+    expect(remaining).not.toContain('0.jpg')
+    expect(remaining).not.toContain('4.jpg')
+    expect(remaining).toContain('5.jpg')
+    expect(remaining).toContain('204.jpg')
   })
 })
