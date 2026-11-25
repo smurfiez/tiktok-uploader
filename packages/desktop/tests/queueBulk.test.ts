@@ -52,6 +52,44 @@ describe('shiftInvalidSchedules', () => {
     expect(new Date(rows[1].schedule!).getTime()).toBe(new Date(2026, 0, 1, 22, 35).getTime())
   })
 
+  it('re-rounds every advanced slot onto the grid', () => {
+    const rows = shiftInvalidSchedules(
+      [job('a', new Date(2026, 0, 1, 9, 0).toISOString()), job('b', new Date(2026, 0, 1, 9, 30).toISOString())],
+      '7m',
+      MAX_DAYS,
+      NOW
+    )
+    for (const row of rows) expect(new Date(row.schedule!).getMinutes() % 5).toBe(0)
+    expect(new Date(rows[0].schedule!).getTime()).toBe(new Date(2026, 0, 1, 10, 35).getTime())
+    expect(new Date(rows[1].schedule!).getTime()).toBe(new Date(2026, 0, 1, 10, 45).getTime())
+  })
+
+  it('never rewrites finished rows and excludes them from the fixed count', () => {
+    const done = job('done', new Date(2026, 0, 1, 9, 0).toISOString())
+    done.status = 'done'
+    const skipped = job('skipped', new Date(2026, 0, 1, 9, 30).toISOString())
+    skipped.status = 'skipped'
+    const before = [done, skipped, job('pending', new Date(2026, 0, 1, 9, 45).toISOString())]
+    const rows = shiftInvalidSchedules(before, '12h', MAX_DAYS, NOW)
+    expect(rows[0]).toBe(done)
+    expect(rows[1]).toBe(skipped)
+    expect(rows.filter((row, index) => row !== before[index])).toHaveLength(1)
+  })
+
+  it('leaves rows whose slot would overflow the horizon untouched', () => {
+    const before = [
+      job('a', new Date(2026, 0, 1, 9, 0).toISOString()),
+      job('b', new Date(2026, 0, 1, 9, 30).toISOString()),
+      job('c', new Date(2026, 0, 1, 10, 0).toISOString())
+    ]
+    // Horizon is 2026-01-02 10:03; the third 12h slot (10:35) is past it.
+    const rows = shiftInvalidSchedules(before, '12h', 1, NOW)
+    expect(new Date(rows[0].schedule!).getTime()).toBe(new Date(2026, 0, 1, 10, 35).getTime())
+    expect(new Date(rows[1].schedule!).getTime()).toBe(new Date(2026, 0, 1, 22, 35).getTime())
+    expect(rows[2]).toBe(before[2])
+    expect(rows.filter((row, index) => row !== before[index])).toHaveLength(2)
+  })
+
   it('leaves valid rows untouched and ignores unscheduled rows', () => {
     const valid = job('valid', new Date(2026, 0, 1, 12, 0).toISOString())
     const unscheduled = job('none', null)
@@ -88,5 +126,10 @@ describe('appendHashtags', () => {
   it('caps the caption at 2200 characters', () => {
     const caption = 'x'.repeat(HARD_LIMIT - 2)
     expect(appendHashtags(caption, '#fyp')).toHaveLength(HARD_LIMIT)
+  })
+
+  it('returns the original caption when nothing fresh is added', () => {
+    const caption = `${'x'.repeat(HARD_LIMIT + 10)} #fyp`
+    expect(appendHashtags(caption, '#fyp')).toBe(caption)
   })
 })

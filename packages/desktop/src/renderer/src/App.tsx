@@ -11,7 +11,7 @@ import type {
   VideoItem
 } from '@tiktok-uploader/core'
 import type { LogLine, ToastItem } from './utils'
-import { baseName, errText, newJob, shiftInvalidSchedules, stamp } from './utils'
+import { baseName, errText, newJob, shiftInvalidSchedules, stamp, validateRowSchedule } from './utils'
 import { AccountChip } from './components/AccountChip'
 import { AccountSettingsModal } from './components/AccountSettingsModal'
 import { BrowserHelpModal } from './components/BrowserHelpModal'
@@ -378,8 +378,9 @@ export default function App() {
       const current = jobsRef.current
       const active = current.filter(isActiveJob)
       const index = active.findIndex((job) => job.id === id)
+      if (index < 0) return
       const neighbour = active[index + delta]
-      if (index < 0 || !neighbour) return
+      if (!neighbour) return
       const next = [...current]
       const from = next.findIndex((job) => job.id === id)
       const to = next.findIndex((job) => job.id === neighbour.id)
@@ -399,14 +400,30 @@ export default function App() {
       new Date()
     )
     const fixed = next.filter((job, index) => job !== before[index]).length
+    // Rows the repair could not fit inside the account's horizon.
+    const left = next.filter(
+      (job) => isActiveJob(job) && validateRowSchedule(job.schedule, maxScheduleDays)?.level === 'error'
+    ).length
     if (!fixed) {
-      addLog('No invalid schedules to fix')
-      pushToast('All schedules are valid', 'info')
+      const message = left
+        ? `${left} schedule(s) cannot fit inside the ${maxScheduleDays}-day window`
+        : 'No invalid schedules to fix'
+      addLog(message, left ? 'error' : 'info')
+      pushToast(message, left ? 'error' : 'info')
       return
     }
     commit(next)
-    addLog(`Shifted ${fixed} invalid schedule(s) forward`)
-    pushToast(`Fixed ${fixed} schedule${fixed === 1 ? '' : 's'}`, 'ok')
+    addLog(
+      left
+        ? `Shifted ${fixed} invalid schedule(s) forward; ${left} still outside the ${maxScheduleDays}-day window`
+        : `Shifted ${fixed} invalid schedule(s) forward`
+    )
+    pushToast(
+      left
+        ? `Fixed ${fixed} schedule${fixed === 1 ? '' : 's'} · ${left} need a shorter interval`
+        : `Fixed ${fixed} schedule${fixed === 1 ? '' : 's'}`,
+      left ? 'info' : 'ok'
+    )
   }, [addLog, commit, currentAccount, maxScheduleDays, pushToast])
 
   const addItems = useCallback(

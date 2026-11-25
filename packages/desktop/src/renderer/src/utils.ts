@@ -145,10 +145,13 @@ export function bulkInterval(every: string | undefined): number {
   return Math.max(ms || UNIT_MS.h * 12, GRID_MINUTES * 60_000)
 }
 
+const REPAIRABLE: JobStatus[] = ['pending', 'running', 'failed']
+
 /**
- * Moves every row whose schedule is invalid (past the lead time or beyond the
- * horizon) onto a fresh grid slot starting at `now + 30m`, one `every` apart.
- * Rows with a valid schedule are returned untouched.
+ * Moves every active row whose schedule is invalid (past the lead time or beyond
+ * the horizon) onto a fresh grid slot starting at `now + 30m`, one `every` apart.
+ * Valid rows, finished rows and slots that would overflow the horizon are
+ * returned untouched.
  */
 export function shiftInvalidSchedules(
   jobs: Job[],
@@ -157,11 +160,14 @@ export function shiftInvalidSchedules(
   now = new Date()
 ): Job[] {
   const interval = bulkInterval(every)
+  const horizon = now.getTime() + maxDays * 24 * 60 * 60 * 1000
   let slot = roundUpToGrid(new Date(now.getTime() + FIX_LEAD_MINUTES * 60_000)).getTime()
   return jobs.map((job) => {
+    if (!REPAIRABLE.includes(job.status)) return job
     if (validateRowSchedule(job.schedule, maxDays, now)?.level !== 'error') return job
+    if (slot > horizon) return job
     const next: Job = { ...job, schedule: new Date(slot).toISOString() }
-    slot += interval
+    slot = roundUpToGrid(new Date(slot + interval)).getTime()
     return next
   })
 }
@@ -180,7 +186,7 @@ export function appendHashtags(caption: string, input: string): string {
     seen.add(key)
     fresh.push(`#${tag}`)
   }
-  if (!fresh.length) return caption.slice(0, HARD_LIMIT)
+  if (!fresh.length) return caption
   const base = caption.trimEnd()
   return `${base ? `${base} ` : ''}${fresh.join(' ')}`.slice(0, HARD_LIMIT)
 }

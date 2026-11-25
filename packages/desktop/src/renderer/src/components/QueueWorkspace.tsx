@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AccountSummary, Job, Visibility } from '@tiktok-uploader/core'
 import {
+  MIN_LEAD_MINUTES,
   VISIBILITIES,
   appendHashtags,
   validateRowSchedule
@@ -149,6 +150,7 @@ export function QueueWorkspace({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [hashtagOpen, setHashtagOpen] = useState(false)
   const [hashtagInput, setHashtagInput] = useState('')
+  const hashtagsRef = useRef<HTMLDivElement>(null)
 
   const selected = useMemo(() => activeJobs.filter((job) => selectedIds.has(job.id)), [activeJobs, selectedIds])
   const allSelected = activeJobs.length > 0 && selected.length === activeJobs.length
@@ -168,6 +170,29 @@ export function QueueWorkspace({
 
   /** Adapts the bulk callback to the id-based prop JobRow memoizes on. */
   const copyRow = useCallback((id: string) => onCopyToAccounts?.([id]), [onCopyToAccounts])
+
+  // Escape or a click outside closes the hashtag popover.
+  useEffect(() => {
+    if (!hashtagOpen) return
+    const onDown = (event: MouseEvent) => {
+      if (!hashtagsRef.current?.contains(event.target as Node)) setHashtagOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setHashtagOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [hashtagOpen])
+
+  useEffect(() => {
+    if (selected.length) return
+    setHashtagOpen(false)
+    setHashtagInput('')
+  }, [selected.length])
 
   const selectAll = useCallback(
     (checked: boolean) => setSelectedIds(new Set(checked ? activeJobs.map((job) => job.id) : [])),
@@ -313,7 +338,7 @@ export function QueueWorkspace({
                   {flag.label}
                 </button>
               ))}
-              <div className="bulk-hashtags">
+              <div className="bulk-hashtags" ref={hashtagsRef}>
                 <button
                   type="button"
                   className="btn ghost sm"
@@ -378,9 +403,13 @@ export function QueueWorkspace({
           ) : null}
 
           {badSchedules ? (
-            <div className="queue-warning" role="status">
+            <div
+              className="queue-warning"
+              role="note"
+              title={`Schedules need ${MIN_LEAD_MINUTES}+ minutes of lead and must stay inside ${maxScheduleDays} days; rows that cannot fit the window stay invalid.`}
+            >
               <AlertIcon size={14} />
-              <span>
+              <span aria-live="polite">
                 {badSchedules} row{badSchedules === 1 ? '' : 's'} with invalid schedules
               </span>
               <button type="button" className="btn ghost sm" onClick={onFixSchedules}>
