@@ -12,6 +12,8 @@ export interface ConfirmModalProps {
   error: string | null
   onClose: () => void
   onStart: () => void
+  /** Shifts rows with invalid schedules forward; shown when any are detected. */
+  onFixSchedules?: () => void
 }
 
 export function ConfirmModal({
@@ -22,7 +24,8 @@ export function ConfirmModal({
   maxScheduleDays,
   error,
   onClose,
-  onStart
+  onStart,
+  onFixSchedules
 }: ConfirmModalProps) {
   const scheduled = jobs
     .map((job) => job.schedule)
@@ -97,6 +100,13 @@ export function ConfirmModal({
         </div>
       ) : null}
       {warnings.length ? <div className="alert warn">{warnings.join(' · ')}</div> : null}
+      {badSchedules && onFixSchedules ? (
+        <div className="alert-actions">
+          <button type="button" className="btn ghost sm" onClick={onFixSchedules}>
+            Fix Invalid Schedules
+          </button>
+        </div>
+      ) : null}
       {error ? <div className="alert error">{error}</div> : null}
     </Modal>
   )

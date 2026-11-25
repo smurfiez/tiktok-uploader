@@ -12,13 +12,18 @@ import {
   localToIso,
   validateRowSchedule
 } from '../utils'
-import { CheckIcon, CloseIcon, CopyPlusIcon, FilmIcon, TrashIcon } from './Icons'
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, CopyPlusIcon, FilmIcon, TrashIcon } from './Icons'
 
 export interface JobRowProps {
   job: Job
   maxScheduleDays: number
+  canMoveUp: boolean
+  canMoveDown: boolean
+  selected: boolean
+  onSelect: (id: string, checked: boolean) => void
   onChange: (id: string, patch: Partial<Job>) => void
   onRemove: (id: string) => void
+  onMove: (id: string, delta: number) => void
   onCopyToAccounts?: (id: string) => void
 }
 
@@ -48,8 +53,13 @@ function Pill({ label, active, onToggle, variant, title }: PillProps) {
 export const JobRow = memo(function JobRow({
   job,
   maxScheduleDays,
+  canMoveUp,
+  canMoveDown,
+  selected,
+  onSelect,
   onChange,
   onRemove,
+  onMove,
   onCopyToAccounts
 }: JobRowProps) {
   const name = baseName(job.videoPath)
@@ -69,6 +79,15 @@ export const JobRow = memo(function JobRow({
 
   return (
     <tr className="job-row">
+      <td className="select-cell">
+        <input
+          type="checkbox"
+          className="row-check"
+          checked={selected}
+          aria-label={`Select ${name}`}
+          onChange={(e) => onSelect(job.id, e.target.checked)}
+        />
+      </td>
       <td className="video-cell">
         <span className="video-thumb">
           <FilmIcon />
@@ -87,6 +106,11 @@ export const JobRow = memo(function JobRow({
           onChange={(e) => change({ description: e.target.value })}
         />
         <div className="caption-meta">
+          {job.hasSidecar ? (
+            <span className="badge txt" title="Caption loaded from the .txt sidecar">
+              TXT
+            </span>
+          ) : null}
           <span className="char-count">
             {length} / {length > HARD_LIMIT ? HARD_LIMIT : SOFT_LIMIT}
           </span>
@@ -174,6 +198,26 @@ export const JobRow = memo(function JobRow({
           </div>
         ) : null}
         <div className="row-actions">
+          <button
+            type="button"
+            className="btn ghost sm move-btn"
+            title="Move up"
+            aria-label={`Move ${name} up`}
+            disabled={!canMoveUp || job.status === 'running'}
+            onClick={() => onMove(job.id, -1)}
+          >
+            <ChevronRightIcon className="rotate-up" />
+          </button>
+          <button
+            type="button"
+            className="btn ghost sm move-btn"
+            title="Move down"
+            aria-label={`Move ${name} down`}
+            disabled={!canMoveDown || job.status === 'running'}
+            onClick={() => onMove(job.id, 1)}
+          >
+            <ChevronDownIcon />
+          </button>
           {onCopyToAccounts ? (
             <button
               type="button"

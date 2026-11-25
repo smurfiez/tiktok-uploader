@@ -5,7 +5,7 @@ import { Modal } from './Modal'
 import { ToggleSwitch } from './ToggleSwitch'
 
 export interface CopyToAccountsModalProps {
-  job: Job
+  jobs: Job[]
   accounts: AccountSummary[]
   currentAccountId: string
   onClose: () => void
@@ -13,7 +13,7 @@ export interface CopyToAccountsModalProps {
 }
 
 export function CopyToAccountsModal({
-  job,
+  jobs,
   accounts,
   currentAccountId,
   onClose,
@@ -35,7 +35,7 @@ export function CopyToAccountsModal({
   return (
     <Modal
       title="Copy to Accounts"
-      subtitle={baseName(job.videoPath)}
+      subtitle={jobs.length === 1 ? baseName(jobs[0].videoPath) : `${jobs.length} videos`}
       onClose={onClose}
       footer={
         <>

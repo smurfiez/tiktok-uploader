@@ -79,6 +79,8 @@ export interface Job {
   status: JobStatus
   error?: string
   screenshot?: string
+  /** True when the caption came from a `<video>.txt` sidecar. */
+  hasSidecar?: boolean
 }
 
 export type QueueEvent =

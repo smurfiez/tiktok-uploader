@@ -11,7 +11,7 @@ import type {
   VideoItem
 } from '@tiktok-uploader/core'
 import type { LogLine, ToastItem } from './utils'
-import { baseName, errText, newJob, stamp } from './utils'
+import { baseName, errText, newJob, shiftInvalidSchedules, stamp } from './utils'
 import { AccountChip } from './components/AccountChip'
 import { AccountSettingsModal } from './components/AccountSettingsModal'
 import { BrowserHelpModal } from './components/BrowserHelpModal'
@@ -61,7 +61,7 @@ export default function App() {
   const [editAccount, setEditAccount] = useState<AccountSummary | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [importAccount, setImportAccount] = useState<AccountSummary | null>(null)
-  const [copyJob, setCopyJob] = useState<Job | null>(null)
+  const [copyJobs, setCopyJobs] = useState<Job[] | null>(null)
   const [newLabel, setNewLabel] = useState('')
   const [formBusy, setFormBusy] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
@@ -372,15 +372,52 @@ export default function App() {
     [commit]
   )
 
+  /** Swaps a row with its visible (active) neighbour, keeping finished rows in place. */
+  const moveJob = useCallback(
+    (id: string, delta: number) => {
+      const current = jobsRef.current
+      const active = current.filter(isActiveJob)
+      const index = active.findIndex((job) => job.id === id)
+      const neighbour = active[index + delta]
+      if (index < 0 || !neighbour) return
+      const next = [...current]
+      const from = next.findIndex((job) => job.id === id)
+      const to = next.findIndex((job) => job.id === neighbour.id)
+      next[from] = neighbour
+      next[to] = current[from]
+      commit(next)
+    },
+    [commit]
+  )
+
+  const fixSchedules = useCallback(() => {
+    const before = jobsRef.current
+    const next = shiftInvalidSchedules(
+      before,
+      currentAccount?.defaults?.bulkEvery,
+      maxScheduleDays,
+      new Date()
+    )
+    const fixed = next.filter((job, index) => job !== before[index]).length
+    if (!fixed) {
+      addLog('No invalid schedules to fix')
+      pushToast('All schedules are valid', 'info')
+      return
+    }
+    commit(next)
+    addLog(`Shifted ${fixed} invalid schedule(s) forward`)
+    pushToast(`Fixed ${fixed} schedule${fixed === 1 ? '' : 's'}`, 'ok')
+  }, [addLog, commit, currentAccount, maxScheduleDays, pushToast])
+
   const addItems = useCallback(
-    (items: { path: string; title: string }[]) => {
+    (items: VideoItem[]) => {
       const current = jobsRef.current
       const known = new Set(current.map((j) => j.videoPath))
       const added = items
         .filter((item) => item.path && !known.has(item.path))
         .map((item) => {
           known.add(item.path)
-          return newJob(item.path, item.title, accountDefaults(currentAccount))
+          return newJob(item.path, item.title, accountDefaults(currentAccount), item.hasSidecar)
         })
       if (!added.length) {
         addLog('No new videos to add')
@@ -483,7 +520,7 @@ export default function App() {
       return
     }
     try {
-      const jobsToAdd = found.map((item) => newJob(item.path, item.title, accountDefaults(target)))
+      const jobsToAdd = found.map((item) => newJob(item.path, item.title, accountDefaults(target), item.hasSidecar))
       const result = await window.api.queue.append({ accountId: target.id, jobs: jobsToAdd })
       const count = result.added
       addLog(`Added ${count} video(s) to ${target.label}`)
@@ -737,42 +774,45 @@ export default function App() {
   }, [])
 
   /** Rows pass their id; the job itself lives in the ref to keep the callback stable. */
-  const openCopy = useCallback((id: string) => {
-    const job = jobsRef.current.find((item) => item.id === id)
-    if (job) setCopyJob(job)
+  const openCopy = useCallback((ids: string[]) => {
+    const selected = jobsRef.current.filter((item) => ids.includes(item.id))
+    if (selected.length) setCopyJobs(selected)
   }, [])
 
   async function copyToAccounts(accountIds: string[], keepSchedule: boolean) {
-    const job = copyJob
-    if (!job) return
+    const source = copyJobs
+    if (!source) return
     try {
       let copied = 0
       for (const id of accountIds) {
         const target = accountsRef.current.find((a) => a.id === id)
         if (!target) continue
-        const base = newJob(job.videoPath, job.description, accountDefaults(target))
-        const copy: Job = {
-          ...base,
-          description: job.description,
-          visibility: job.visibility,
-          draft: job.draft,
-          aiLabel: job.aiLabel,
-          comment: job.comment,
-          duet: job.duet,
-          stitch: job.stitch,
-          schedule: keepSchedule ? job.schedule : null
-        }
-        const result = await window.api.queue.append({ accountId: id, jobs: [copy] })
+        const jobs = source.map((job) => {
+          const base = newJob(job.videoPath, job.description, accountDefaults(target), job.hasSidecar)
+          const copy: Job = {
+            ...base,
+            description: job.description,
+            visibility: job.visibility,
+            draft: job.draft,
+            aiLabel: job.aiLabel,
+            comment: job.comment,
+            duet: job.duet,
+            stitch: job.stitch,
+            schedule: keepSchedule ? job.schedule : null
+          }
+          return copy
+        })
+        const result = await window.api.queue.append({ accountId: id, jobs })
         copied += result.added
       }
-      addLog(`Copied ${baseName(job.videoPath)} to ${accountIds.length} account(s)`)
+      addLog(`Copied ${source.length} video(s) to ${accountIds.length} account(s)`)
       pushToast(
         copied
           ? `Copied to ${accountIds.length} account${accountIds.length === 1 ? '' : 's'}`
           : 'Already queued on the selected accounts',
         copied ? 'ok' : 'info'
       )
-      setCopyJob(null)
+      setCopyJobs(null)
       await refreshAccounts()
     } catch (e) {
       const message = `Copy failed: ${errText(e)}`
@@ -895,7 +935,7 @@ export default function App() {
       bulkOpen ||
       startOpen ||
       settingsOpen ||
-      copyJob
+      copyJobs
   )
 
   // Lazy-load the cached TikTok library when its tab opens.
@@ -1127,6 +1167,8 @@ export default function App() {
               onCopyToAccounts={accounts.length > 1 ? openCopy : undefined}
               onChangeJob={updateJob}
               onRemoveJob={removeJob}
+              onMoveJob={moveJob}
+              onFixSchedules={fixSchedules}
               onRequeue={requeue}
               onClearFinished={clearFinished}
               onAddVideos={() => void addVideos()}
@@ -1247,6 +1289,7 @@ export default function App() {
           busy={busy}
           maxScheduleDays={maxScheduleDays}
           error={startError}
+          onFixSchedules={fixSchedules}
           onClose={() => {
             setStartOpen(false)
             setStartError(null)
@@ -1255,12 +1298,12 @@ export default function App() {
         />
       ) : null}
 
-      {copyJob ? (
+      {copyJobs ? (
         <CopyToAccountsModal
-          job={copyJob}
+          jobs={copyJobs}
           accounts={accounts}
           currentAccountId={accountId}
-          onClose={() => setCopyJob(null)}
+          onClose={() => setCopyJobs(null)}
           onCopy={(accountIds, keepSchedule) => void copyToAccounts(accountIds, keepSchedule)}
         />
       ) : null}
