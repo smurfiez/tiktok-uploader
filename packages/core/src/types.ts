@@ -95,6 +95,9 @@ export type QueueEvent =
   | { type: 'auth-required'; accountId?: string; message: string }
   | { type: 'queue-done'; accountId?: string; done: number; failed: number; skipped: number }
 
+/** Desktop-only: core could not find a Chromium, so the UI offers to install one. */
+export type BrowserMissingEvent = { type: 'browser-missing'; accountId?: string }
+
 export interface Settings {
   defaultAccount: string
   headless: boolean

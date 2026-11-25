@@ -3,6 +3,7 @@ import type { DragEvent, FormEvent } from 'react'
 import type {
   AccountLibrary,
   AccountSummary,
+  BrowserMissingEvent,
   Job,
   QueueEvent,
   Settings,
@@ -13,6 +14,7 @@ import type { LogLine, ToastItem } from './utils'
 import { baseName, errText, newJob, stamp } from './utils'
 import { AccountChip } from './components/AccountChip'
 import { AccountSettingsModal } from './components/AccountSettingsModal'
+import { BrowserHelpModal } from './components/BrowserHelpModal'
 import { AccountsOverview } from './components/AccountsOverview'
 import { BulkModal } from './components/BulkModal'
 import { CompletedRow } from './components/CompletedRow'
@@ -88,6 +90,7 @@ export default function App() {
   const [newLabel, setNewLabel] = useState('')
   const [formBusy, setFormBusy] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
+  const [browserHelp, setBrowserHelp] = useState(false)
   const [authChecking, setAuthChecking] = useState(false)
   const [library, setLibrary] = useState<AccountLibrary | null>(null)
   const [libraryFor, setLibraryFor] = useState('')
@@ -296,7 +299,7 @@ export default function App() {
 
   // Live queue events from main.
   useEffect(() => {
-    return window.api.events.onQueue((event: QueueEvent) => {
+    return window.api.events.onQueue((event: QueueEvent | BrowserMissingEvent) => {
       const targetId = event.accountId ?? accountIdRef.current
       const prefix = accountsRef.current.length > 1 ? `[${labelOf(targetId)}] ` : ''
       switch (event.type) {
@@ -347,6 +350,9 @@ export default function App() {
           refreshSoon()
           break
         }
+        case 'browser-missing':
+          setBrowserHelp(true)
+          break
         case 'queue-done': {
           addLog(
             `${prefix}queue finished — ${event.done} done, ${event.failed} failed, ${event.skipped} skipped`
@@ -1652,6 +1658,20 @@ export default function App() {
           currentAccountId={accountId}
           onClose={() => setCopyJob(null)}
           onCopy={(accountIds, keepSchedule) => void copyToAccounts(accountIds, keepSchedule)}
+        />
+      ) : null}
+
+      {browserHelp ? (
+        <BrowserHelpModal
+          onClose={() => setBrowserHelp(false)}
+          onGetChrome={() => {
+            void window.api.openExternal('https://www.google.com/chrome/')
+            setBrowserHelp(false)
+          }}
+          onChooseBrowser={() => {
+            setBrowserHelp(false)
+            setSettingsOpen(true)
+          }}
         />
       ) : null}
 

@@ -3,6 +3,7 @@ import type {
   AccountPatch,
   AccountSummary,
   AuthStatus,
+  BrowserMissingEvent,
   BrowserDetectionResult,
   Job,
   QueueEvent,
@@ -76,7 +77,7 @@ export interface TiktokApi {
     sync(accountId: string, maxItems?: number): Promise<SyncLibraryResult>
   }
   events: {
-    onQueue(callback: (event: QueueEvent) => void): () => void
+    onQueue(callback: (event: QueueEvent | BrowserMissingEvent) => void): () => void
   }
   files: {
     /** Electron's webUtils.getPathForFile, for drag and drop */

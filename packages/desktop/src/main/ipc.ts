@@ -14,6 +14,7 @@ import {
   applyImportedCookies,
   assertSchedulable,
   buildStaggeredSchedule,
+  BrowserNotFoundError,
   cookiesPath,
   createAccount,
   dataDir,
@@ -45,6 +46,7 @@ import type {
   Account,
   AccountPatch,
   AccountSummary,
+  BrowserMissingEvent,
   Job,
   QueueEvent,
   Settings,
@@ -177,7 +179,7 @@ const summarize = (account: Account): AccountSummary => {
 const send = (
   contents: Electron.WebContents,
   accountId: string,
-  event: QueueEvent
+  event: QueueEvent | BrowserMissingEvent
 ): void => {
   if (!contents.isDestroyed()) contents.send('queue:event', { ...event, accountId })
 }
@@ -344,7 +346,7 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
     return status
   })
 
-  ipcMain.handle('auth:login', async (_event, accountId: string) => {
+  ipcMain.handle('auth:login', async (event, accountId: string) => {
     try {
       // login is always headed: captcha, QR codes and 2FA need a human
       await loginInteractive({
@@ -358,6 +360,11 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
     } catch (error) {
       signedIn.set(accountId, false)
       updateAccount(accountId, { lastSignedIn: false, lastCheckedAt: new Date().toISOString() })
+      if (error instanceof BrowserNotFoundError) {
+        send(event.sender, accountId, { type: 'browser-missing' })
+        // the dialog explains the fix; the raw per-channel launch errors are noise in a toast
+        return { ok: false, message: 'No Chrome, Edge or Brave found on this machine' }
+      }
       return { ok: false, message: errorMessage(error) }
     }
   })
@@ -513,6 +520,7 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
         }
       })
       .catch((error) => {
+        if (error instanceof BrowserNotFoundError) send(contents, accountId, { type: 'browser-missing' })
         send(contents, accountId, { type: 'log', message: `Queue failed: ${errorMessage(error)}` })
         send(contents, accountId, { type: 'queue-done', done: 0, failed: 0, skipped: 0 })
       })
@@ -624,10 +632,13 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
   ipcMain.handle('shell:open-external', async (_event, rawUrl: string) => {
     try {
       const parsed = new URL(rawUrl)
-      if (
-        parsed.protocol === 'https:' &&
-        (parsed.hostname === 'tiktok.com' || parsed.hostname.endsWith('.tiktok.com'))
-      ) {
+      const host = parsed.hostname
+      const allowed =
+        host === 'tiktok.com' ||
+        host.endsWith('.tiktok.com') ||
+        // the only non-TikTok link the UI opens: "Get Chrome" in the browser help dialog
+        (host === 'www.google.com' && parsed.pathname.startsWith('/chrome'))
+      if (parsed.protocol === 'https:' && allowed) {
         await shell.openExternal(parsed.toString())
         return { ok: true }
       }
