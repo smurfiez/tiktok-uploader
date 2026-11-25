@@ -3,6 +3,7 @@ import type {
   AccountPatch,
   AccountSummary,
   AuthStatus,
+  BrowserDetectionResult,
   Job,
   QueueEvent,
   Settings,
@@ -17,6 +18,13 @@ export interface ImportCookiesResult {
   canceled?: boolean
   count?: number
   message: string
+}
+
+export interface SystemDiagnostics {
+  appVersion: string
+  platform: string
+  dataDir: string
+  browser: BrowserDetectionResult
 }
 
 export interface TiktokApi {
@@ -47,6 +55,13 @@ export interface TiktokApi {
   }
   schedule: {
     stagger(count: number, rule: StaggerRule, accountId?: string): Promise<string[]>
+  }
+  system: {
+    /** Versions, paths and the detected browser, for the diagnostics panel. */
+    diagnostics(): Promise<SystemDiagnostics>
+    /** Native picker; resolves a macOS .app to the binary inside it. */
+    pickBrowser(): Promise<string | null>
+    openDataDir(): Promise<{ ok: boolean }>
   }
   queue: {
     load(accountId: string): Promise<Job[]>

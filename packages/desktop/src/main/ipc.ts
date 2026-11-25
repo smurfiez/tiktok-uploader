@@ -3,11 +3,11 @@
  * only adapts dialogs, the signed-in cache, queue runs and power blocking.
  */
 
-import { chmodSync, statSync } from 'node:fs'
+import { chmodSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 
-import { BrowserWindow, dialog, ipcMain, nativeTheme, powerSaveBlocker, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, powerSaveBlocker, shell } from 'electron'
 
 import {
   addAccount,
@@ -16,6 +16,8 @@ import {
   buildStaggeredSchedule,
   cookiesPath,
   createAccount,
+  dataDir,
+  detectBrowsers,
   exportCookies,
   inspectAccount,
   inspectVideo,
@@ -27,6 +29,7 @@ import {
   lockStatus,
   loginInteractive,
   parseCookieInput,
+  queuePath,
   removeAccount,
   runQueue,
   saveQueue,
@@ -110,10 +113,29 @@ const inspectPaths = (paths: string[], options?: { recursive?: boolean }): Video
   return found
 }
 
-/** `accounts:list` must not launch a browser: counts come from the local queue file. */
-const summarize = (account: Account): AccountSummary => {
-  const lock = lockStatus(account.id)
-  const jobs = loadQueue(account.id)
+/** Derived queue counts; recomputed only when `queue.json` changes. */
+interface QueueStats {
+  pendingCount: number
+  scheduledCount: number
+  failedCount: number
+  doneCount: number
+  nextSchedule: string | null
+}
+
+const queueStats = new Map<string, { mtimeMs: number; stats: QueueStats }>()
+
+/** `accounts:list` must not launch a browser or re-read an unchanged queue. */
+const statsOf = (accountId: string): QueueStats => {
+  let mtimeMs = 0
+  try {
+    mtimeMs = statSync(queuePath(accountId)).mtimeMs
+  } catch {
+    // no queue yet: an empty one has the same counts
+  }
+  const cached = queueStats.get(accountId)
+  if (cached && cached.mtimeMs === mtimeMs) return cached.stats
+
+  const jobs = loadQueue(accountId)
   const runnable = jobs.filter((job) => job.status === 'pending' || job.status === 'failed')
   let nextSchedule: string | null = null
   for (const job of runnable) {
@@ -123,6 +145,22 @@ const summarize = (account: Account): AccountSummary => {
     }
   }
 
+  const stats: QueueStats = {
+    pendingCount: jobs.filter((job) => job.status === 'pending' || job.status === 'running').length,
+    scheduledCount: runnable.filter((job) => Boolean(job.schedule)).length,
+    failedCount: jobs.filter((job) => job.status === 'failed').length,
+    doneCount: jobs.filter((job) => job.status === 'done' || job.status === 'skipped').length,
+    nextSchedule
+  }
+  queueStats.set(accountId, { mtimeMs, stats })
+  return stats
+}
+
+/** `accounts:list` must not launch a browser: counts come from the local queue file. */
+const summarize = (account: Account): AccountSummary => {
+  const lock = lockStatus(account.id)
+  const stats = statsOf(account.id)
+
   return {
     ...account,
     signedIn: signedIn.has(account.id)
@@ -131,11 +169,8 @@ const summarize = (account: Account): AccountSummary => {
     locked: lock !== null,
     lockSource: lock?.source,
     running: activeRuns.has(account.id),
-    pendingCount: jobs.filter((job) => job.status === 'pending' || job.status === 'running').length,
-    scheduledCount: runnable.filter((job) => Boolean(job.schedule)).length,
-    failedCount: jobs.filter((job) => job.status === 'failed').length,
-    doneCount: jobs.filter((job) => job.status === 'done' || job.status === 'skipped').length,
-    nextSchedule
+    queued: pendingBatch.some((item) => item.accountId === account.id),
+    ...stats
   }
 }
 
@@ -145,6 +180,23 @@ const send = (
   event: QueueEvent
 ): void => {
   if (!contents.isDestroyed()) contents.send('queue:event', { ...event, accountId })
+}
+
+/** A macOS `.app` is a directory: resolve the pick to the binary inside it. */
+const resolveBrowserBinary = (chosen: string): string => {
+  if (!chosen.endsWith('.app')) return chosen
+  const macos = join(chosen, 'Contents', 'MacOS')
+  const named = join(macos, basename(chosen, '.app'))
+  if (existsSync(named)) return named
+  try {
+    for (const name of readdirSync(macos)) {
+      const path = join(macos, name)
+      if (statSync(path).isFile()) return path
+    }
+  } catch {
+    // unreadable bundle: keep the picked path so launch reports the real error
+  }
+  return chosen
 }
 
 export function registerIpc(getWindow: () => BrowserWindow | null): void {
@@ -224,6 +276,29 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
     return next
   })
 
+  ipcMain.handle('system:diagnostics', () => ({
+    appVersion: app.getVersion(),
+    platform: process.platform,
+    dataDir: dataDir(),
+    browser: detectBrowsers(loadSettings().browserPath)
+  }))
+
+  ipcMain.handle('system:pick-browser', async () => {
+    const picked = await showOpen({
+      title: 'Select a Chromium browser',
+      // .app bundles are directories on macOS, so both kinds must be pickable
+      properties: ['openFile', 'openDirectory']
+    })
+    const chosen = picked.filePaths[0]
+    if (picked.canceled || !chosen) return null
+    return resolveBrowserBinary(chosen)
+  })
+
+  ipcMain.handle('system:open-data-dir', async () => {
+    const error = await shell.openPath(dataDir())
+    return { ok: !error }
+  })
+
   ipcMain.handle('accounts:list', () => listAccounts().map(summarize))
 
   ipcMain.handle('accounts:add', (_event, input: { id?: string; label: string }) => {
@@ -246,6 +321,7 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
     try {
       removeAccount(accountId)
       signedIn.delete(accountId)
+      queueStats.delete(accountId)
       return { ok: true }
     } catch (error) {
       console.error('accounts:remove failed', error)
@@ -514,12 +590,17 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
     }
   )
 
-  ipcMain.handle('queue:stop', (_event, accountId: string) => {
+  ipcMain.handle('queue:stop', (event, accountId: string) => {
     const index = pendingBatch.findIndex((item) => item.accountId === accountId)
-    if (index >= 0) pendingBatch.splice(index, 1)
+    const queued = index >= 0
+    if (queued) pendingBatch.splice(index, 1)
     const run = activeRuns.get(accountId)
     run?.stop()
-    return { stopped: Boolean(run) }
+    // a queued account never ran, so nothing else tells the renderer to refresh its badges
+    if (queued && !run) {
+      send(event.sender, accountId, { type: 'queue-done', done: 0, failed: 0, skipped: 0 })
+    }
+    return { stopped: queued || Boolean(run) }
   })
 
   ipcMain.handle('library:load', (_event, accountId: string) => loadLibrary(accountId))

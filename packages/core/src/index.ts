@@ -22,8 +22,13 @@ export {
   applyImportedCookies,
   LockBusyError
 } from './uploader/auth'
-export { BrowserNotFoundError, launchContext } from './uploader/browser'
-export type { LaunchContextOptions, LaunchedContext } from './uploader/browser'
+export { BrowserNotFoundError, detectBrowsers, launchContext } from './uploader/browser'
+export type {
+  BrowserDetectionResult,
+  DetectedBrowser,
+  LaunchContextOptions,
+  LaunchedContext
+} from './uploader/browser'
 export { loadLibrary, saveLibrary, parseCreatorApiPayload, syncAccountLibrary } from './uploader/library'
 export type { RawLibraryItem, SyncLibraryResult } from './uploader/library'
 export { uploadVideo, UploadError, isSupportedVideo } from './uploader/upload'

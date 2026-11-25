@@ -35,6 +35,127 @@ export interface LaunchedContext {
   close: () => Promise<void>
 }
 
+export interface DetectedBrowser {
+  name: 'Chrome' | 'Brave' | 'Edge' | 'Chromium' | 'Custom'
+  path: string
+  source: 'env' | 'settings' | 'auto'
+}
+
+export interface BrowserDetectionResult {
+  selected: DetectedBrowser | null
+  found: DetectedBrowser[]
+}
+
+interface AutoCandidate {
+  name: Exclude<DetectedBrowser['name'], 'Custom'>
+  paths: string[]
+}
+
+/** Real install locations only: detection never spawns or probes a binary. */
+function autoCandidates(): AutoCandidate[] {
+  if (process.platform === 'darwin') {
+    return [
+      {
+        name: 'Chrome',
+        paths: ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
+      },
+      {
+        name: 'Brave',
+        paths: ['/Applications/Brave Browser.app/Contents/MacOS/Brave Browser']
+      },
+      {
+        name: 'Edge',
+        paths: ['/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge']
+      },
+      {
+        name: 'Chromium',
+        paths: [
+          '/Applications/Chromium.app/Contents/MacOS/Chromium',
+          ...(process.env.HOME
+            ? [join(process.env.HOME, 'Applications/Chromium.app/Contents/MacOS/Chromium')]
+            : [])
+        ]
+      }
+    ]
+  }
+
+  if (process.platform === 'win32') {
+    const programs = [
+      process.env.PROGRAMFILES,
+      process.env['PROGRAMFILES(X86)'],
+      process.env.LOCALAPPDATA
+    ].filter((dir): dir is string => Boolean(dir))
+    const under = (...segments: string[]): string[] =>
+      programs.map((dir) => join(dir, ...segments))
+
+    return [
+      {
+        name: 'Chrome',
+        paths: under('Google', 'Chrome', 'Application', 'chrome.exe')
+      },
+      {
+        name: 'Brave',
+        paths: under('BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe')
+      },
+      {
+        name: 'Edge',
+        paths: under('Microsoft', 'Edge', 'Application', 'msedge.exe')
+      },
+      {
+        name: 'Chromium',
+        paths: under('Chromium', 'Application', 'chrome.exe')
+      }
+    ]
+  }
+
+  return [
+    {
+      name: 'Chrome',
+      paths: ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable']
+    },
+    {
+      name: 'Brave',
+      paths: ['/usr/bin/brave-browser', '/usr/bin/brave', '/snap/bin/brave']
+    },
+    {
+      name: 'Edge',
+      paths: ['/usr/bin/microsoft-edge', '/usr/bin/microsoft-edge-stable']
+    },
+    {
+      name: 'Chromium',
+      paths: ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/snap/bin/chromium']
+    }
+  ]
+}
+
+/**
+ * Non-launching discovery for the diagnostics UI. Precedence matches
+ * `launchContext`: CHROME_PATH, then the configured path, then Chrome, Brave,
+ * Edge, Chromium.
+ */
+export function detectBrowsers(configuredPath?: string): BrowserDetectionResult {
+  const found: DetectedBrowser[] = []
+  const add = (browser: DetectedBrowser): void => {
+    if (found.some((item) => item.path === browser.path)) return
+    found.push(browser)
+  }
+
+  const env = process.env.CHROME_PATH?.trim()
+  if (env && existsSync(env)) add({ name: 'Custom', path: env, source: 'env' })
+
+  const configured = configuredPath?.trim()
+  if (configured && existsSync(configured)) {
+    add({ name: 'Custom', path: configured, source: 'settings' })
+  }
+
+  for (const candidate of autoCandidates()) {
+    const path = candidate.paths.find((item) => existsSync(item))
+    if (path) add({ name: candidate.name, path, source: 'auto' })
+  }
+
+  return { selected: found[0] ?? null, found }
+}
+
 function braveBinary(): string | undefined {
   const candidates =
     process.platform === 'darwin'

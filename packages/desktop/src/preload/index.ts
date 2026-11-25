@@ -45,6 +45,11 @@ const api: TiktokApi = {
     stagger: (count: number, rule: StaggerRule, accountId?: string) =>
       ipcRenderer.invoke('schedule:stagger', { count, rule, accountId })
   },
+  system: {
+    diagnostics: () => ipcRenderer.invoke('system:diagnostics'),
+    pickBrowser: () => ipcRenderer.invoke('system:pick-browser'),
+    openDataDir: () => ipcRenderer.invoke('system:open-data-dir')
+  },
   queue: {
     load: (accountId: string) => ipcRenderer.invoke('queue:load', accountId),
     save: (accountId: string, jobs: Job[]) =>

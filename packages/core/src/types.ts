@@ -34,6 +34,8 @@ export interface AccountSummary extends Account {
   locked: boolean
   lockSource?: string
   running: boolean
+  /** Waiting in the desktop's "Run All Ready" batch, not started yet. */
+  queued: boolean
   pendingCount: number
   scheduledCount: number
   failedCount: number
