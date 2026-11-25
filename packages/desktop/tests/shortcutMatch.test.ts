@@ -33,6 +33,13 @@ describe('matchShortcut', () => {
     expect(matchShortcut(press('Enter', { metaKey: true }), 'mod+enter')).toBe(true)
     expect(matchShortcut(press('Enter', { metaKey: true, shiftKey: true }), 'mod+enter')).toBe(false)
   })
+
+  it('matches a bare key without a modifier', () => {
+    expect(matchShortcut(press('F1'), 'f1')).toBe(true)
+    expect(matchShortcut(press('F1', { metaKey: true }), 'f1')).toBe(false)
+    expect(matchShortcut(press('F1', { ctrlKey: true }), 'f1')).toBe(false)
+    expect(matchShortcut(press('F1', { altKey: true }), 'f1')).toBe(false)
+  })
 })
 
 describe('isTypingTarget', () => {

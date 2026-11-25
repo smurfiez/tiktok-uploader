@@ -5,6 +5,7 @@ import {
   DownloadIcon,
   EditIcon,
   GridIcon,
+  HelpCircleIcon,
   LogInIcon,
   MonitorIcon,
   MoonIcon,
@@ -46,6 +47,7 @@ export interface SidebarProps {
   onDelete: () => void
   onTheme: (theme: ThemeMode) => void
   onSettings: () => void
+  onOpenHelp: () => void
 }
 
 export function Sidebar({
@@ -73,7 +75,8 @@ export function Sidebar({
   onEdit,
   onDelete,
   onTheme,
-  onSettings
+  onSettings,
+  onOpenHelp
 }: SidebarProps) {
   return (
     <aside className="sidebar">
@@ -247,10 +250,16 @@ export function Sidebar({
             </button>
           ))}
         </div>
-        <button type="button" className="btn" onClick={onSettings}>
-          <SettingsIcon />
-          Settings
-        </button>
+        <div className="sidebar-footer-row">
+          <button type="button" className="btn" onClick={onSettings}>
+            <SettingsIcon />
+            Settings
+          </button>
+          <button type="button" className="btn" onClick={onOpenHelp} title="Help Center (F1)">
+            <HelpCircleIcon />
+            Help
+          </button>
+        </div>
       </div>
     </aside>
   )

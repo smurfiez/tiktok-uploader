@@ -650,8 +650,10 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
       const allowed =
         host === 'tiktok.com' ||
         host.endsWith('.tiktok.com') ||
-        // the only non-TikTok link the UI opens: "Get Chrome" in the browser help dialog
-        (host === 'www.google.com' && parsed.pathname.startsWith('/chrome'))
+        // the only non-TikTok links the UI opens: "Get Chrome" in the browser help
+        // dialog and "User Guide on GitHub" in the Help Center
+        (host === 'www.google.com' && parsed.pathname.startsWith('/chrome')) ||
+        (host === 'github.com' && parsed.pathname.startsWith('/smurfiez/tiktok-uploader/'))
       if (parsed.protocol === 'https:' && allowed) {
         await shell.openExternal(parsed.toString())
         return { ok: true }

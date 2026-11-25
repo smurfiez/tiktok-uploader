@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { StaggerRule } from '@tiktok-uploader/core'
+import type { HelpTab } from '../helpContent'
 import { errText, formatWhen, localInput } from '../utils'
 import { Modal } from './Modal'
 
@@ -14,6 +15,7 @@ export interface BulkModalProps {
   defaultJitter?: string
   defaultWindow?: string
   onClose: () => void
+  onOpenHelp?: (tab: HelpTab) => void
   onApply: (timestamps: string[]) => void
 }
 
@@ -24,6 +26,7 @@ export function BulkModal({
   defaultJitter,
   defaultWindow,
   onClose,
+  onOpenHelp,
   onApply
 }: BulkModalProps) {
   const [start, setStart] = useState(() => localInput(new Date(Date.now() + 60 * 60 * 1000)))
@@ -83,6 +86,21 @@ export function BulkModal({
         </>
       }
     >
+      <div className="help-inline">
+        <span className="hint">Every, jitter and the quiet window are covered in Help.</span>
+        {onOpenHelp ? (
+          <button
+            type="button"
+            className="help-q"
+            title="Help: schedule formats"
+            aria-label="Help: schedule formats"
+            onClick={() => onOpenHelp('scheduling')}
+          >
+            ?
+          </button>
+        ) : null}
+      </div>
+
       <div className="kv-grid">
         <label htmlFor="bulk-start">Start</label>
         <input id="bulk-start" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} />

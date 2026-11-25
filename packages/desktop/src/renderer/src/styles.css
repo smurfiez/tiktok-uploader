@@ -589,6 +589,15 @@ a:hover {
   border-top: 1px solid var(--border);
 }
 
+.sidebar-footer-row {
+  display: flex;
+  gap: 6px;
+}
+
+.sidebar-footer-row > .btn {
+  flex: 1 1 0;
+}
+
 /* 3-segment theme switcher */
 .segmented {
   display: grid;
@@ -2880,6 +2889,130 @@ select {
   white-space: nowrap;
   font-size: 11px;
   color: var(--muted);
+}
+
+/* Help center */
+.help-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.help-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.help-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.help-card h3 {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.help-card p {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.help-card ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.help-card .help-fix {
+  margin-top: 2px;
+}
+
+.help-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.help-card .help-actions {
+  margin-top: 4px;
+}
+
+.shortcut-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.shortcut-table td {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  color: var(--text-secondary);
+}
+
+.shortcut-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.shortcut-table td:first-child {
+  width: 42%;
+  white-space: nowrap;
+}
+
+.shortcut-table td:first-child .kbd {
+  margin-right: 3px;
+}
+
+.help-q {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.help-q:hover {
+  color: var(--text);
+  border-color: var(--border-hover);
+}
+
+.help-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .account-cell {

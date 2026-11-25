@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { AccountColor, AccountPatch, AccountSummary, Visibility } from '@tiktok-uploader/core'
+import type { HelpTab } from '../helpContent'
 import { VISIBILITIES, errText } from '../utils'
 import { Modal } from './Modal'
 
@@ -13,9 +14,10 @@ export interface AccountSettingsModalProps {
   account: AccountSummary
   onClose: () => void
   onSaved: (next: AccountSummary) => void
+  onOpenHelp?: (tab: HelpTab) => void
 }
 
-export function AccountSettingsModal({ account, onClose, onSaved }: AccountSettingsModalProps) {
+export function AccountSettingsModal({ account, onClose, onSaved, onOpenHelp }: AccountSettingsModalProps) {
   const defaults = account.defaults
   const [label, setLabel] = useState(account.label)
   const [group, setGroup] = useState(account.group ?? '')
@@ -143,6 +145,20 @@ export function AccountSettingsModal({ account, onClose, onSaved }: AccountSetti
       <div className="field">
         <label className="field-label" htmlFor="acc-folder">
           Linked source folder
+          {onOpenHelp ? (
+            <button
+              type="button"
+              className="help-q"
+              title="Help: linked source folder"
+              aria-label="Help: linked source folder"
+              onClick={(e) => {
+                e.preventDefault()
+                onOpenHelp('scheduling')
+              }}
+            >
+              ?
+            </button>
+          ) : null}
         </label>
         <div className="field-row">
           <input
@@ -209,6 +225,20 @@ export function AccountSettingsModal({ account, onClose, onSaved }: AccountSetti
       <div className="field">
         <label className="field-label" htmlFor="acc-horizon">
           Schedule horizon
+          {onOpenHelp ? (
+            <button
+              type="button"
+              className="help-q"
+              title="Help: 10 vs 30 days"
+              aria-label="Help: schedule horizon"
+              onClick={(e) => {
+                e.preventDefault()
+                onOpenHelp('scheduling')
+              }}
+            >
+              ?
+            </button>
+          ) : null}
         </label>
         <select
           id="acc-horizon"

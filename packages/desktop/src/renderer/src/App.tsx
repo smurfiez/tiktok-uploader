@@ -20,6 +20,7 @@ import { BulkModal } from './components/BulkModal'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { ConfirmModal } from './components/ConfirmModal'
 import { CopyToAccountsModal } from './components/CopyToAccountsModal'
+import { HelpModal } from './components/HelpModal'
 import { ImportCookiesModal } from './components/ImportCookiesModal'
 import { LogDrawer } from './components/LogDrawer'
 import { Modal } from './components/Modal'
@@ -31,6 +32,7 @@ import { Sidebar } from './components/Sidebar'
 import { TikTokLibraryView } from './components/TikTokLibraryView'
 import { ToastStack } from './components/ToastStack'
 import { ToggleSwitch } from './components/ToggleSwitch'
+import type { HelpTab } from './helpContent'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
 import { PlayIcon, PlusIcon, StopIcon } from './components/Icons'
 
@@ -59,6 +61,8 @@ export default function App() {
   const [startOpen, setStartOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [wizardOpen, setWizardOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
+  const [helpTab, setHelpTab] = useState<HelpTab>('quick')
   const [addOpen, setAddOpen] = useState(false)
   const [editAccount, setEditAccount] = useState<AccountSummary | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -95,6 +99,11 @@ export default function App() {
       toastTimers.current = toastTimers.current.filter((t) => t !== timer)
     }, 3500)
     toastTimers.current.push(timer)
+  }, [])
+
+  const openHelp = useCallback((tab: HelpTab = 'quick') => {
+    setHelpTab(tab)
+    setHelpOpen(true)
   }, [])
 
   useEffect(() => {
@@ -1082,8 +1091,24 @@ export default function App() {
       startOpen ||
       settingsOpen ||
       wizardOpen ||
+      helpOpen ||
       copyJobs
   )
+
+  // Native menu actions. A modal that is already open owns the screen, so the
+  // menu only replaces Help (the same rule the keyboard shortcuts follow).
+  useEffect(() => {
+    return window.api.events.onMenuAction((action) => {
+      if (action === 'open-help') {
+        if (!modalOpen) openHelp('quick')
+        return
+      }
+      if (modalOpen && !helpOpen) return
+      setHelpOpen(false)
+      if (action === 'open-wizard') setWizardOpen(true)
+      else setSettingsOpen(true)
+    })
+  }, [helpOpen, modalOpen, openHelp])
 
   // Lazy-load the cached TikTok library when its tab opens.
   useEffect(() => {
@@ -1132,6 +1157,8 @@ export default function App() {
   // Cmd/Ctrl + 0 opens the overview, Cmd/Ctrl + 1..9 the visible accounts.
   const shortcuts = useMemo(() => {
     const map: Record<string, () => void> = {
+      f1: () => openHelp('quick'),
+      'mod+/': () => openHelp('quick'),
       'mod+0': () => setOverview(true),
       'mod+,': () => setSettingsOpen(true),
       'mod+l': () => setLogOpen((open) => !open)
@@ -1156,6 +1183,7 @@ export default function App() {
     addFolder,
     addVideos,
     currentAccount,
+    openHelp,
     overview,
     runnableJobs.length,
     schedulableCount,
@@ -1254,6 +1282,7 @@ export default function App() {
         onDelete={() => setDeleteOpen(true)}
         onTheme={(next) => void pickTheme(next)}
         onSettings={() => setSettingsOpen(true)}
+        onOpenHelp={() => openHelp('quick')}
       />
 
       <main className="workspace">
@@ -1409,6 +1438,10 @@ export default function App() {
         <AccountSettingsModal
           account={editAccount}
           onClose={() => setEditAccount(null)}
+          onOpenHelp={(tab) => {
+            setEditAccount(null)
+            openHelp(tab)
+          }}
           onSaved={(next) => {
             setEditAccount(null)
             const list = accountsRef.current.map((a) => (a.id === next.id ? next : a))
@@ -1452,6 +1485,10 @@ export default function App() {
           defaultJitter={currentAccount?.defaults?.bulkJitter}
           defaultWindow={currentAccount?.defaults?.bulkWindow}
           onClose={() => setBulkOpen(false)}
+          onOpenHelp={(tab) => {
+            setBulkOpen(false)
+            openHelp(tab)
+          }}
           onApply={applyBulk}
         />
       ) : null}
@@ -1515,6 +1552,22 @@ export default function App() {
             setWizardOpen(false)
             if (action === 'videos') void addVideos()
             else if (action === 'folder') void addFolder()
+          }}
+        />
+      ) : null}
+
+      {helpOpen ? (
+        <HelpModal
+          initialTab={helpTab}
+          onClose={() => setHelpOpen(false)}
+          onOpenSettings={() => {
+            setHelpOpen(false)
+            setSettingsOpen(true)
+          }}
+          onOpenDataFolder={() => void window.api.system.openDataDir()}
+          onRunWizard={() => {
+            setHelpOpen(false)
+            setWizardOpen(true)
           }}
         />
       ) : null}

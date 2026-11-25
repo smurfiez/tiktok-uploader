@@ -17,11 +17,12 @@ export interface ShortcutEvent {
   shiftKey?: boolean
 }
 
-/** `mod` means Cmd on macOS and Ctrl elsewhere. */
+/** `mod` means Cmd on macOS and Ctrl elsewhere; a binding without it needs no modifier. */
 export function matchShortcut(event: ShortcutEvent, binding: string): boolean {
-  if (!(event.metaKey || event.ctrlKey) || event.altKey) return false
   const parts = binding.toLowerCase().split('+')
   const key = parts.pop() ?? ''
+  if (event.altKey) return false
+  if (parts.includes('mod') !== Boolean(event.metaKey || event.ctrlKey)) return false
   if (parts.includes('shift') !== Boolean(event.shiftKey)) return false
   return event.key.toLowerCase() === key
 }

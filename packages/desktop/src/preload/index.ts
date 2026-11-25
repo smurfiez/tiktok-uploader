@@ -10,7 +10,7 @@ import type {
   StaggerRule
 } from '@tiktok-uploader/core'
 
-import type { TiktokApi } from './index.d'
+import type { TiktokApi, MenuAction } from './index.d'
 
 const api: TiktokApi = {
   settings: {
@@ -72,6 +72,13 @@ const api: TiktokApi = {
       ipcRenderer.on('queue:event', listener)
       return () => {
         ipcRenderer.removeListener('queue:event', listener)
+      }
+    },
+    onMenuAction: (callback: (action: MenuAction) => void) => {
+      const listener = (_event: IpcRendererEvent, action: MenuAction): void => callback(action)
+      ipcRenderer.on('menu:action', listener)
+      return () => {
+        ipcRenderer.removeListener('menu:action', listener)
       }
     }
   },

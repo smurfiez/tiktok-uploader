@@ -28,6 +28,9 @@ export interface SystemDiagnostics {
   browser: BrowserDetectionResult
 }
 
+/** Actions the native application menu sends to the renderer. */
+export type MenuAction = 'open-help' | 'open-wizard' | 'open-settings'
+
 export interface TiktokApi {
   settings: {
     get(): Promise<Settings>
@@ -84,6 +87,8 @@ export interface TiktokApi {
   }
   events: {
     onQueue(callback: (event: QueueEvent | BrowserMissingEvent) => void): () => void
+    /** Native menu actions, e.g. Help → Quick Help & Shortcuts. */
+    onMenuAction(callback: (action: MenuAction) => void): () => void
   }
   files: {
     /** Electron's webUtils.getPathForFile, for drag and drop */

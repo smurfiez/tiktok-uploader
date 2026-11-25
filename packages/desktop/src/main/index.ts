@@ -2,9 +2,9 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { app, BrowserWindow, nativeTheme, net, protocol, session } from 'electron'
+import { app, BrowserWindow, Menu, nativeTheme, net, protocol, session, shell } from 'electron'
 
-import { coversDir, loadSettings } from '@tiktok-uploader/core'
+import { coversDir, dataDir, loadSettings } from '@tiktok-uploader/core'
 
 import type { ThemeMode } from '@tiktok-uploader/core'
 
@@ -18,6 +18,39 @@ const CSP =
   "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: tt-cover:; connect-src 'self'"
 
 let window: BrowserWindow | null = null
+
+type MenuAction = 'open-help' | 'open-wizard' | 'open-settings'
+
+const USER_GUIDE_URL = 'https://github.com/smurfiez/tiktok-uploader/blob/main/docs/USER_GUIDE.md'
+
+/** Native menu: the standard roles keep copy/paste working, Help carries the app actions. */
+function buildMenu(): void {
+  const send = (action: MenuAction): void => {
+    if (!window || window.isDestroyed()) return
+    window.webContents.send('menu:action', action)
+  }
+
+  const template: Electron.MenuItemConstructorOptions[] = [
+    ...(process.platform === 'darwin' ? [{ role: 'appMenu' as const }] : []),
+    { role: 'fileMenu' },
+    { role: 'editMenu' },
+    { role: 'viewMenu' },
+    { role: 'windowMenu' },
+    {
+      label: 'Help',
+      submenu: [
+        { label: 'Quick Help & Shortcuts', accelerator: 'F1', click: () => send('open-help') },
+        { label: 'Setup Wizard', click: () => send('open-wizard') },
+        { label: 'Settings…', click: () => send('open-settings') },
+        { type: 'separator' },
+        // both are safe in main: no renderer round trip, and the URLs are fixed
+        { label: 'Open Data Folder', click: () => void shell.openPath(dataDir()) },
+        { label: 'User Guide (GitHub)', click: () => void shell.openExternal(USER_GUIDE_URL) }
+      ]
+    }
+  ]
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
 
 function resolveBg(theme?: ThemeMode): string {
   if (theme === 'light') return LIGHT_BG
@@ -116,6 +149,7 @@ if (!app.requestSingleInstanceLock()) {
     applyCsp()
     registerIpc(() => window)
     window = createWindow()
+    buildMenu()
 
     // keeps the window chrome in step with the OS while the theme is 'system'
     nativeTheme.on('updated', () => {
