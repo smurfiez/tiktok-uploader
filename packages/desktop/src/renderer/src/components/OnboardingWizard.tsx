@@ -44,6 +44,7 @@ export function OnboardingWizard({
   const [error, setError] = useState<string | null>(null)
   const [diagnostics, setDiagnostics] = useState<Diagnostics | null>(null)
   const [checking, setChecking] = useState(true)
+  const [checkFailed, setCheckFailed] = useState(false)
   const [picking, setPicking] = useState(false)
   const [label, setLabel] = useState(seeded?.label ?? '')
   const [color, setColor] = useState<AccountColor | null>(seeded?.color ?? null)
@@ -61,8 +62,10 @@ export function OnboardingWizard({
     setChecking(true)
     try {
       setDiagnostics(await window.api.system.diagnostics(path))
+      setCheckFailed(false)
     } catch {
       setDiagnostics(null)
+      setCheckFailed(true)
     } finally {
       setChecking(false)
     }
@@ -176,8 +179,9 @@ export function OnboardingWizard({
   }
 
   // Esc reaches every open Modal; while cookies import on top, only close that one.
+  // The same condition as the render, so a mismatch can never trap the wizard.
   function close() {
-    if (!importOpen) onClose()
+    if (!(importOpen && account)) onClose()
   }
 
   const back = (
@@ -209,6 +213,15 @@ export function OnboardingWizard({
               <span className="data-path" title={selected.path}>
                 {selected.path}
               </span>
+            </>
+          ) : checkFailed ? (
+            <>
+              <span className="status-line warn">Could not check for a browser</span>
+              <div className="field-row">
+                <button type="button" className="btn" onClick={() => void checkBrowser()} disabled={checking}>
+                  Re-check
+                </button>
+              </div>
             </>
           ) : (
             <>

@@ -7,6 +7,7 @@ const account = { id: 'main' }
 describe('shouldShowWizard', () => {
   it('opens on a fresh install with no accounts', () => {
     expect(shouldShowWizard([], {})).toEqual({ open: true, migrate: false })
+    expect(shouldShowWizard([], { onboardingCompleted: false })).toEqual({ open: true, migrate: false })
   })
 
   it('marks an existing install complete without opening', () => {
