@@ -3,7 +3,7 @@
  * only adapts dialogs, the signed-in cache, queue runs and power blocking.
  */
 
-import { chmodSync } from 'node:fs'
+import { chmodSync, statSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
@@ -18,6 +18,7 @@ import {
   createAccount,
   exportCookies,
   inspectAccount,
+  inspectVideo,
   listAccounts,
   listVideos,
   loadLibrary,
@@ -44,7 +45,8 @@ import type {
   Job,
   QueueEvent,
   Settings,
-  StaggerRule
+  StaggerRule,
+  VideoItem
 } from '@tiktok-uploader/core'
 
 interface ActiveRun {
@@ -85,6 +87,28 @@ const slugOfLabel = (label: string): string =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '') || 'account'
+
+/** Resolve files and folders into queue items, preserving input order and de-duplicating paths. */
+const inspectPaths = (paths: string[], options?: { recursive?: boolean }): VideoItem[] => {
+  const found: VideoItem[] = []
+  const seen = new Set<string>()
+  const add = (item: VideoItem | null): void => {
+    if (!item || seen.has(item.path)) return
+    seen.add(item.path)
+    found.push(item)
+  }
+  for (const path of paths) {
+    let isDirectory = false
+    try {
+      isDirectory = statSync(path).isDirectory()
+    } catch {
+      // missing path: nothing to inspect
+    }
+    if (isDirectory) for (const item of listVideos(path, options)) add(item)
+    else add(inspectVideo(path))
+  }
+  return found
+}
 
 /** `accounts:list` must not launch a browser: counts come from the local queue file. */
 const summarize = (account: Account): AccountSummary => {
@@ -328,6 +352,11 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
     'videos:list',
     (_event, directory: string, options?: { recursive?: boolean }) =>
       listVideos(directory, options)
+  )
+
+  ipcMain.handle(
+    'videos:inspect',
+    (_event, paths: string[], options?: { recursive?: boolean }) => inspectPaths(paths, options)
   )
 
   ipcMain.handle(

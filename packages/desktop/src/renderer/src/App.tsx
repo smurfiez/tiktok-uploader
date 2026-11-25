@@ -10,7 +10,7 @@ import type {
   VideoItem
 } from '@tiktok-uploader/core'
 import type { LogLine, ToastItem } from './utils'
-import { VIDEO_EXT, baseName, errText, newJob, stamp, stem } from './utils'
+import { baseName, errText, newJob, stamp } from './utils'
 import { AccountChip } from './components/AccountChip'
 import { AccountSettingsModal } from './components/AccountSettingsModal'
 import { AccountsOverview } from './components/AccountsOverview'
@@ -448,27 +448,10 @@ export default function App() {
     return paths
   }
 
-  async function expandPaths(paths: string[], recursive: boolean): Promise<{ path: string; title: string }[]> {
-    const found: { path: string; title: string }[] = []
-    for (const path of paths) {
-      try {
-        const videos = await window.api.videos.list(path, { recursive })
-        if (videos.length) {
-          found.push(...videos.map((v) => ({ path: v.path, title: v.title || stem(v.path) })))
-          continue
-        }
-      } catch {
-        // not a directory: fall through and treat as a single file
-      }
-      if (VIDEO_EXT.test(path)) found.push({ path, title: stem(path) })
-    }
-    return found
-  }
-
   async function addVideos() {
     try {
       const paths = await window.api.videos.pick()
-      if (paths.length) addItems(paths.map((p) => ({ path: p, title: stem(p) })))
+      if (paths.length) addItems(await window.api.videos.inspect(paths))
     } catch (e) {
       addLog(`Add videos failed: ${errText(e)}`, 'error')
     }
@@ -478,8 +461,7 @@ export default function App() {
     try {
       const dir = await window.api.videos.pickFolder()
       if (!dir) return
-      const items: VideoItem[] = await window.api.videos.list(dir, { recursive: recursiveFolder })
-      addItems(items.map((item) => ({ path: item.path, title: item.title || stem(item.path) })))
+      addItems(await window.api.videos.inspect([dir], { recursive: recursiveFolder }))
     } catch (e) {
       addLog(`Add folder failed: ${errText(e)}`, 'error')
     }
@@ -493,7 +475,11 @@ export default function App() {
       addLog('Dropped items had no readable path', 'error')
       return
     }
-    addItems(await expandPaths(paths, recursiveFolder))
+    try {
+      addItems(await window.api.videos.inspect(paths, { recursive: recursiveFolder }))
+    } catch (error) {
+      addLog(`Could not add the dropped items: ${errText(error)}`, 'error')
+    }
   }
 
   async function dropOnAccount(e: DragEvent<HTMLButtonElement>, target: AccountSummary) {
@@ -507,7 +493,13 @@ export default function App() {
       return
     }
     const recursive = target.recursiveFolder ?? settings?.recursiveFolder ?? false
-    const found = await expandPaths(paths, recursive)
+    let found: VideoItem[]
+    try {
+      found = await window.api.videos.inspect(paths, { recursive })
+    } catch (error) {
+      pushToast(`Could not read the dropped items: ${errText(error)}`, 'error')
+      return
+    }
     if (!found.length) {
       pushToast('No videos found in the dropped items', 'error')
       return
@@ -538,7 +530,9 @@ export default function App() {
   async function scanLinkedFolder() {
     if (!currentAccount?.sourceFolder) return
     try {
-      const videos = await window.api.videos.list(currentAccount.sourceFolder, { recursive: recursiveFolder })
+      const videos = await window.api.videos.inspect([currentAccount.sourceFolder], {
+        recursive: recursiveFolder
+      })
       const known = new Set(jobsRef.current.map((job) => job.videoPath))
       const fresh = videos.filter((video) => !known.has(video.path))
       if (!fresh.length) {
@@ -546,7 +540,7 @@ export default function App() {
         pushToast('No new videos in linked folder', 'info')
         return
       }
-      addItems(fresh.map((video) => ({ path: video.path, title: video.title || stem(video.path) })))
+      addItems(fresh)
     } catch (e) {
       addLog(`Scan folder failed: ${errText(e)}`, 'error')
     }

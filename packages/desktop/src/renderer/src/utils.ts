@@ -21,8 +21,6 @@ export const STATUS_LABEL: Record<JobStatus, string> = {
   skipped: 'Skipped'
 }
 
-export const VIDEO_EXT = /\.(mp4|mov|m4v|webm|avi|mkv|flv|wmv)$/i
-
 export interface LogLine {
   ts: string
   message: string
@@ -66,10 +64,6 @@ export function baseName(path: string): string {
 /** Uppercased extension without the dot, e.g. `MP4`; empty when there is none. */
 export function fileExt(path: string): string {
   return baseName(path).match(/\.([^.]+)$/)?.[1].toUpperCase() ?? ''
-}
-
-export function stem(path: string): string {
-  return baseName(path).replace(/\.[^.]+$/, '')
 }
 
 export function errText(e: unknown): string {

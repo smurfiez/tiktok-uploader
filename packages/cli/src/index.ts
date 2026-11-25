@@ -16,6 +16,7 @@ import {
   assertAccountId,
   assertSchedulable,
   sidecarTitle,
+  filenameTitle,
   browserProfileDir,
   buildStaggeredSchedule,
   checkSession,
@@ -250,6 +251,7 @@ interface UploadOptions {
   visibility?: string
   draft?: boolean
   aiLabel?: boolean
+  filenameCaption?: boolean
   headed?: boolean
   dryRun?: boolean
   json?: boolean
@@ -336,7 +338,9 @@ const buildJobs = async (
 
   const jobs: Job[] = []
   for (let index = 0; index < files.length; index++) {
-    const description = sidecarTitle(files[index]) ?? ''
+    const sidecar = sidecarTitle(files[index])
+    const description =
+      sidecar ?? (options.filenameCaption === false ? '' : filenameTitle(files[index]))
     checkCaption(description, reporter)
 
     jobs.push(
@@ -427,6 +431,7 @@ sub(program, 'upload', 'Upload or schedule videos')
   .option('--draft', 'save as a draft instead of posting')
   .option('--ai-label', 'mark the video as AI-generated')
   .option('--no-ai-label', 'do not mark the video as AI-generated')
+  .option('--no-filename-caption', 'leave the caption empty when there is no .txt sidecar')
   .option('--headed', 'show the browser window')
   .option('--dry-run', 'print the resolved plan without launching a browser')
   .option('--json', 'NDJSON output')

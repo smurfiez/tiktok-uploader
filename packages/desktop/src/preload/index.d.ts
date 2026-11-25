@@ -42,6 +42,8 @@ export interface TiktokApi {
     pick(): Promise<string[]>
     pickFolder(): Promise<string | null>
     list(directory: string, options?: { recursive?: boolean }): Promise<VideoItem[]>
+    /** Files and folders resolved by main: sidecar title first, filename fallback. */
+    inspect(paths: string[], options?: { recursive?: boolean }): Promise<VideoItem[]>
   }
   schedule: {
     stagger(count: number, rule: StaggerRule, accountId?: string): Promise<string[]>

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { filenameTitle, isSupportedVideo, listVideos, sidecarTitle } from '../src/videos'
+import { defaultCaption, filenameTitle, inspectVideo, isSupportedVideo, listVideos, sidecarTitle } from '../src/videos'
 
 const dirs: string[] = []
 
@@ -53,6 +53,18 @@ describe('sidecarTitle', () => {
 })
 
 describe('listVideos', () => {
+  it('prefers a .txt sidecar and flags hasSidecar', () => {
+    const dir = tempDir()
+    writeFileSync(join(dir, 'plain_video.mp4'), 'x')
+    writeFileSync(join(dir, 'with_sidecar.mp4'), 'x')
+    writeFileSync(join(dir, 'with_sidecar.txt'), 'Sidecar title\n')
+
+    expect(listVideos(dir).map((video) => [video.title, video.hasSidecar])).toEqual([
+      ['plain video', false],
+      ['Sidecar title', true]
+    ])
+  })
+
   it('returns only non-empty supported files, sorted by path', () => {
     const dir = tempDir()
     writeFileSync(join(dir, 'a.mp4'), 'x')
@@ -131,6 +143,70 @@ describe('listVideos', () => {
     expect(listVideos(dir, { recursive: true }).map((video) => video.path)).toEqual([
       join(dir, 'nested', 'real.mp4')
     ])
+  })
+})
+
+describe('defaultCaption', () => {
+  it('prefers the .txt sidecar over the filename', () => {
+    const dir = tempDir()
+    const video = join(dir, '23-01-01_abcdefghijk_clip_name.mp4')
+    writeFileSync(video, 'x')
+    writeFileSync(join(dir, '23-01-01_abcdefghijk_clip_name.txt'), 'From the sidecar')
+
+    expect(defaultCaption(video)).toEqual({ caption: 'From the sidecar', source: 'sidecar' })
+  })
+
+  it('falls back to the cleaned filename when there is no sidecar', () => {
+    const dir = tempDir()
+    const video = join(dir, '23-01-01_abcdefghijk_my_clip.mp4')
+    writeFileSync(video, 'x')
+
+    expect(defaultCaption(video)).toEqual({ caption: 'my clip', source: 'filename' })
+  })
+})
+
+describe('inspectVideo', () => {
+  it('populates size, mtime and hasSidecar from the sidecar', () => {
+    const dir = tempDir()
+    const video = join(dir, 'clip.mp4')
+    writeFileSync(video, 'abcd')
+    writeFileSync(join(dir, 'clip.txt'), 'Sidecar title')
+
+    expect(inspectVideo(video)).toMatchObject({
+      path: video,
+      title: 'Sidecar title',
+      size: 4,
+      hasSidecar: true
+    })
+    expect(inspectVideo(video)?.mtimeMs).toBeGreaterThan(0)
+  })
+
+  it('uses the filename when there is no sidecar', () => {
+    const dir = tempDir()
+    const video = join(dir, 'plain_video.mov')
+    writeFileSync(video, 'x')
+
+    expect(inspectVideo(video)).toMatchObject({ title: 'plain video', hasSidecar: false })
+  })
+
+  it('accepts 3gp, 3g2 and gif', () => {
+    const dir = tempDir()
+    for (const ext of ['3gp', '3g2', 'gif']) {
+      const video = join(dir, `clip.${ext}`)
+      writeFileSync(video, 'x')
+      expect(inspectVideo(video)?.title).toBe('clip')
+    }
+  })
+
+  it('returns null for missing, unsupported, empty and directory paths', () => {
+    const dir = tempDir()
+    writeFileSync(join(dir, 'empty.mp4'), '')
+    writeFileSync(join(dir, 'notes.txt'), 'x')
+
+    expect(inspectVideo(join(dir, 'missing.mp4'))).toBeNull()
+    expect(inspectVideo(join(dir, 'notes.txt'))).toBeNull()
+    expect(inspectVideo(join(dir, 'empty.mp4'))).toBeNull()
+    expect(inspectVideo(dir)).toBeNull()
   })
 })
 

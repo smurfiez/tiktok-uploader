@@ -37,7 +37,9 @@ const api: TiktokApi = {
     pick: () => ipcRenderer.invoke('videos:pick'),
     pickFolder: () => ipcRenderer.invoke('videos:pick-folder'),
     list: (directory: string, options?: { recursive?: boolean }) =>
-      ipcRenderer.invoke('videos:list', directory, options)
+      ipcRenderer.invoke('videos:list', directory, options),
+    inspect: (paths: string[], options?: { recursive?: boolean }) =>
+      ipcRenderer.invoke('videos:inspect', paths, options)
   },
   schedule: {
     stagger: (count: number, rule: StaggerRule, accountId?: string) =>

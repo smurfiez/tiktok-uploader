@@ -21,6 +21,36 @@ export function sidecarTitle(videoPath: string): string | null {
   }
 }
 
+/** The `.txt` sidecar title when present, else the cleaned-up filename. */
+export function defaultCaption(videoPath: string): {
+  caption: string
+  source: 'sidecar' | 'filename'
+} {
+  const sidecar = sidecarTitle(videoPath)
+  if (sidecar !== null) return { caption: sidecar, source: 'sidecar' }
+  return { caption: filenameTitle(videoPath), source: 'filename' }
+}
+
+/** One video as a queue item; null when it is missing, unreadable, empty or unsupported. */
+export function inspectVideo(videoPath: string): VideoItem | null {
+  if (!isSupportedVideo(videoPath)) return null
+  let stats
+  try {
+    stats = statSync(videoPath)
+  } catch {
+    return null
+  }
+  if (!stats.isFile() || stats.size === 0) return null
+  const { caption, source } = defaultCaption(videoPath)
+  return {
+    path: videoPath,
+    title: caption,
+    size: stats.size,
+    mtimeMs: stats.mtimeMs,
+    hasSidecar: source === 'sidecar'
+  }
+}
+
 export interface ListVideosOptions {
   recursive?: boolean
 }
@@ -64,34 +94,15 @@ export function listVideos(directory: string, options: ListVideosOptions = {}): 
             if (recursive) walk(fullPath)
             continue
           }
-          if (stats.isFile() && isSupportedVideo(entry.name) && stats.size > 0) {
-            items.push({
-              path: fullPath,
-              title: filenameTitle(fullPath),
-              size: stats.size,
-              mtimeMs: stats.mtimeMs
-            })
-          }
         } catch {
           // broken symlink or unreadable target
+          continue
         }
-        continue
       }
 
-      if (!entry.isFile() || !isSupportedVideo(entry.name)) continue
-      try {
-        const stats = statSync(fullPath)
-        if (stats.size > 0) {
-          items.push({
-            path: fullPath,
-            title: filenameTitle(fullPath),
-            size: stats.size,
-            mtimeMs: stats.mtimeMs
-          })
-        }
-      } catch {
-        // skip unreadable file
-      }
+      if (!entry.isFile() && !entry.isSymbolicLink()) continue
+      const video = inspectVideo(fullPath)
+      if (video) items.push(video)
     }
   }
 

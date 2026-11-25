@@ -58,6 +58,8 @@ export interface VideoItem {
   title: string
   size: number
   mtimeMs: number
+  /** True when the title came from a `<video>.txt` sidecar rather than the filename. */
+  hasSidecar?: boolean
 }
 
 export interface Job {
