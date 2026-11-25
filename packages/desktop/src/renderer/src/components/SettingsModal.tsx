@@ -17,9 +17,10 @@ export interface SettingsModalProps {
   settings: Settings
   onClose: () => void
   onSaved: (next: Settings) => void
+  onRunWizard: () => void
 }
 
-export function SettingsModal({ settings, onClose, onSaved }: SettingsModalProps) {
+export function SettingsModal({ settings, onClose, onSaved, onRunWizard }: SettingsModalProps) {
   const [theme, setTheme] = useState<ThemeMode>(settings.theme ?? 'system')
   const [headless, setHeadless] = useState(settings.headless)
   const [browserPath, setBrowserPath] = useState(settings.browserPath)
@@ -235,6 +236,16 @@ export function SettingsModal({ settings, onClose, onSaved }: SettingsModalProps
       </div>
 
       {error ? <div className="alert error">{error}</div> : null}
+
+      <div className="field">
+        <span className="field-label">Setup</span>
+        <div className="field-row">
+          <button type="button" className="btn" onClick={onRunWizard} disabled={busy}>
+            Re-run Setup Wizard
+          </button>
+          <span className="hint">Browser check, first account, sign-in and defaults, step by step.</span>
+        </div>
+      </div>
     </Modal>
   )
 }

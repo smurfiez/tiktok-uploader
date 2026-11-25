@@ -114,6 +114,8 @@ export interface Settings {
   recursiveFolder?: boolean
   /** How many account queues may run at the same time */
   maxConcurrentAccounts?: number
+  /** Undefined until the setup wizard is finished or dismissed */
+  onboardingCompleted?: boolean
 }
 
 export interface AuthStatus {

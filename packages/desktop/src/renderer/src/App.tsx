@@ -11,7 +11,7 @@ import type {
   VideoItem
 } from '@tiktok-uploader/core'
 import type { LogLine, ToastItem } from './utils'
-import { baseName, errText, isAuthFailure, newJob, shiftInvalidSchedules, stamp, validateRowSchedule } from './utils'
+import { baseName, errText, isAuthFailure, newJob, shiftInvalidSchedules, shouldShowWizard, stamp, validateRowSchedule } from './utils'
 import { AccountChip } from './components/AccountChip'
 import { AccountSettingsModal } from './components/AccountSettingsModal'
 import { BrowserHelpModal } from './components/BrowserHelpModal'
@@ -23,6 +23,7 @@ import { CopyToAccountsModal } from './components/CopyToAccountsModal'
 import { ImportCookiesModal } from './components/ImportCookiesModal'
 import { LogDrawer } from './components/LogDrawer'
 import { Modal } from './components/Modal'
+import { OnboardingWizard } from './components/OnboardingWizard'
 import { QueueWorkspace } from './components/QueueWorkspace'
 import type { WorkspaceTab } from './components/QueueWorkspace'
 import { SettingsModal } from './components/SettingsModal'
@@ -57,6 +58,7 @@ export default function App() {
   const [bulkOpen, setBulkOpen] = useState(false)
   const [startOpen, setStartOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [wizardOpen, setWizardOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const [editAccount, setEditAccount] = useState<AccountSummary | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -208,6 +210,17 @@ export default function App() {
         const preferred = list.find((a) => a.id === loaded.defaultAccount) ?? list[0]
         if (preferred) setAccountId(preferred.id)
         else setOverview(true)
+        // First run opens the wizard; an install that already has accounts predates
+        // it, so mark it complete silently instead of surprising the user.
+        const wizard = shouldShowWizard(list, loaded)
+        if (wizard.open) setWizardOpen(true)
+        if (wizard.migrate) {
+          void window.api.settings
+            .set({ onboardingCompleted: true })
+            .catch((error: unknown) => {
+              if (alive) addLog(`Could not save onboarding state: ${errText(error)}`, 'error')
+            })
+        }
       } catch (e) {
         if (alive) addLog(`Startup failed: ${errText(e)}`, 'error')
       }
@@ -353,7 +366,9 @@ export default function App() {
           break
         }
         case 'browser-missing':
-          setBrowserHelp(true)
+          // The wizard already explains a missing browser inline; a help modal
+          // would open behind it and block the guided flow.
+          if (!wizardOpen) setBrowserHelp(true)
           break
         case 'queue-done': {
           addLog(
@@ -378,7 +393,7 @@ export default function App() {
         }
       }
     })
-  }, [addLog, labelOf, pushToast, refreshSoon])
+  }, [addLog, labelOf, pushToast, refreshSoon, wizardOpen])
 
   const updateJob = useCallback(
     (id: string, patch: Partial<Job>) => {
@@ -985,6 +1000,17 @@ export default function App() {
     [addLog]
   )
 
+  /** Esc / × / Skip setup: stop nagging on the next launch. */
+  const closeWizard = useCallback(async () => {
+    setWizardOpen(false)
+    try {
+      setSettings(await window.api.settings.set({ onboardingCompleted: true }))
+    } catch (e) {
+      addLog(`Could not save onboarding state: ${errText(e)}`, 'error')
+    }
+    pushToast('You can re-run the setup wizard anytime from Settings.', 'info')
+  }, [addLog, pushToast])
+
   const openAdd = useCallback(() => {
     setNewLabel('')
     setAddOpen(true)
@@ -1055,6 +1081,7 @@ export default function App() {
       bulkOpen ||
       startOpen ||
       settingsOpen ||
+      wizardOpen ||
       copyJobs
   )
 
@@ -1470,10 +1497,36 @@ export default function App() {
         />
       ) : null}
 
+      {wizardOpen ? (
+        <OnboardingWizard
+          settings={settings}
+          accounts={accounts}
+          onSettings={(next) => {
+            setSettings(next)
+            setHeaded(!next.headless)
+          }}
+          onAccount={(account) => {
+            setAccountId(account.id)
+            setOverview(false)
+            void refreshAccounts()
+          }}
+          onClose={() => void closeWizard()}
+          onFinish={(action) => {
+            setWizardOpen(false)
+            if (action === 'videos') void addVideos()
+            else if (action === 'folder') void addFolder()
+          }}
+        />
+      ) : null}
+
       {settingsOpen ? (
         <SettingsModal
           settings={settings}
           onClose={() => setSettingsOpen(false)}
+          onRunWizard={() => {
+            setSettingsOpen(false)
+            setWizardOpen(true)
+          }}
           onSaved={(next) => {
             setSettings(next)
             setSettingsOpen(false)

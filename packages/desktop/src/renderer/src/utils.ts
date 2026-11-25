@@ -1,4 +1,4 @@
-import type { Job, JobStatus, Visibility } from '@tiktok-uploader/core'
+import type { Job, JobStatus, Settings, Visibility } from '@tiktok-uploader/core'
 
 /** Feed preview truncation point. Mirrors core MAX_DESCRIPTION_LENGTH. */
 export const SOFT_LIMIT = 150
@@ -19,6 +19,25 @@ export const STATUS_LABEL: Record<JobStatus, string> = {
   done: 'Done',
   failed: 'Failed',
   skipped: 'Skipped'
+}
+
+export interface WizardDecision {
+  open: boolean
+  /** Existing install: mark onboarding complete without showing anything. */
+  migrate: boolean
+}
+
+/**
+ * A new install (no accounts) opens the setup wizard. An install that already has
+ * accounts predates the wizard, so it is marked complete instead of nagging.
+ */
+export function shouldShowWizard(
+  accounts: readonly { id: string }[],
+  settings: Pick<Settings, 'onboardingCompleted'>
+): WizardDecision {
+  if (!accounts.length) return { open: !settings.onboardingCompleted, migrate: false }
+  if (settings.onboardingCompleted === undefined) return { open: false, migrate: true }
+  return { open: false, migrate: false }
 }
 
 export interface LogLine {
