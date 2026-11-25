@@ -1,11 +1,11 @@
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { accountDir } from '../src/paths'
-import { createJob, loadQueue, saveQueue } from '../src/queue'
+import { createJob, loadQueue, pruneFailureScreenshots, saveQueue } from '../src/queue'
 import type { Settings } from '../src/types'
 
 let home: string
@@ -61,6 +61,30 @@ describe('saveQueue', () => {
     saveQueue('main', [])
 
     expect(loadQueue('main')).toEqual([])
+  })
+})
+
+describe('pruneFailureScreenshots', () => {
+  it('keeps the newest 30 PNGs and unlinks the rest', () => {
+    const dir = join(home, 'failures')
+    mkdirSync(dir, { recursive: true })
+    const base = Date.now() / 1000 - 3600
+    for (let index = 0; index < 35; index++) {
+      const file = join(dir, `shot-${String(index).padStart(2, '0')}.png`)
+      writeFileSync(file, 'png')
+      utimesSync(file, base + index, base + index)
+    }
+
+    pruneFailureScreenshots(dir)
+
+    const remaining = readdirSync(dir).sort()
+    expect(remaining).toHaveLength(30)
+    expect(remaining[0]).toBe('shot-05.png')
+    expect(remaining.at(-1)).toBe('shot-34.png')
+  })
+
+  it('is a no-op when the directory is missing', () => {
+    expect(() => pruneFailureScreenshots(join(home, 'nope'))).not.toThrow()
   })
 })
 

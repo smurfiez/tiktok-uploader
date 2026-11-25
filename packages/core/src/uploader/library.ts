@@ -2,15 +2,25 @@
  * Read-only mirror of the account's TikTok Studio content page.
  *
  * The DOM changes constantly and TikTok's Studio API routes get renamed, so the
- * sync intercepts JSON responses for the item list, falls back to scraping the
- * rendered rows, and caches thumbnails as data URIs (the renderer keeps
- * `img-src 'self' data:`).
+ * sync intercepts JSON responses for the item list and falls back to scraping
+ * the rendered rows. TikTok's CDN rejects requests without the browser session,
+ * so thumbnails are cached as `profiles/<id>/covers/<videoId>.jpg` and the
+ * desktop serves them over the `tt-cover://` protocol.
  */
 
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { dirname, join } from 'node:path'
 
-import type { Response } from 'playwright-core'
+import type { Response, Route } from 'playwright-core'
 
 import { browserProfileDir, coversDir, libraryPath } from '../paths'
 import { acquireLock, listAccounts, LockBusyError, releaseLock, updateAccount } from '../profiles'
@@ -48,6 +58,34 @@ export function saveLibrary(accountId: string, library: AccountLibrary): void {
   const temporary = `${file}.tmp`
   writeFileSync(temporary, JSON.stringify(library, null, 2) + '\n', 'utf8')
   renameSync(temporary, file)
+}
+
+const COVER_LIMIT = 200
+
+/**
+ * Best-effort: drop covers no longer referenced by the library, then cap the
+ * directory at COVER_LIMIT keeping the newest files. Housekeeping must never
+ * fail a sync.
+ */
+function pruneCovers(covers: string, keep: Set<string>): void {
+  try {
+    const files = readdirSync(covers)
+      .filter((name) => name.endsWith('.jpg'))
+      .map((name) => ({ name, mtime: statSync(join(covers, name)).mtimeMs }))
+      .sort((a, b) => b.mtime - a.mtime)
+
+    files.forEach((file, index) => {
+      const id = file.name.slice(0, -'.jpg'.length)
+      if (index < COVER_LIMIT && keep.has(id)) return
+      try {
+        unlinkSync(join(covers, file.name))
+      } catch {
+        // already gone
+      }
+    })
+  } catch {
+    // no covers dir yet, or unreadable: nothing to prune
+  }
 }
 
 type Json = Record<string, unknown>
@@ -329,8 +367,13 @@ export async function syncAccountLibrary(
     }
   }
 
+  // Studio auto-buffers video posters/previews; the sync only needs metadata
+  const blockMedia = (route: Route): Promise<void> =>
+    route.request().resourceType() === 'media' ? route.abort() : route.continue()
+
   try {
     await ensureAuthenticated({ context, page, accountId, report: () => {} })
+    await page.route('**/*', blockMedia)
     page.on('response', (response) => void collect(response))
     page.on('request', (request) => {
       if (request.method() === 'POST' && matchesLibraryApi(request.url())) {
@@ -459,11 +502,18 @@ export async function syncAccountLibrary(
       await Promise.allSettled(
         selected.slice(index, index + 5).map(async (item) => {
           if (!item.coverUrl?.startsWith('https://')) return
+          const file = join(covers, `${item.id}.jpg`)
+          try {
+            // a non-empty cover from an earlier sync is still valid
+            if (existsSync(file) && statSync(file).size > 0) return
+          } catch {
+            // unreadable cache entry: refetch it
+          }
           const response = await context.request.get(item.coverUrl, { timeout: 5_000 }).catch(() => null)
           if (!response?.ok()) return
           const body = await response.body()
           if (body.byteLength === 0 || body.byteLength > 260_000) return
-          writeFileSync(join(covers, `${item.id}.jpg`), body)
+          writeFileSync(file, body)
         })
       )
     }
@@ -477,6 +527,7 @@ export async function syncAccountLibrary(
       items
     }
     saveLibrary(accountId, library)
+    pruneCovers(covers, new Set(items.map((item) => item.id)))
 
     updateAccount(accountId, {
       ...(savedHandle ? { handle: savedHandle } : {}),
@@ -494,6 +545,7 @@ export async function syncAccountLibrary(
     if (error instanceof AuthError) return { ok: false, message: error.message }
     return { ok: false, message: (error as Error).message }
   } finally {
+    await page.unroute('**/*', blockMedia).catch(() => {})
     releaseLock(accountId)
     // closing a chromium context can hang; never keep the lock for it
     await Promise.race([close().catch(() => {}), sleep(5_000)])

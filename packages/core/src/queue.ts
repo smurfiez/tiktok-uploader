@@ -5,8 +5,16 @@
  */
 
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync
+} from 'node:fs'
+import { dirname, join } from 'node:path'
 
 import { browserProfileDir, failuresDir, queuePath } from './paths'
 import { acquireLock, releaseLock } from './profiles'
@@ -279,9 +287,30 @@ async function captureFailure(
     const path = `${failuresDir(accountId)}/${timestampSlug()}-${jobId}.png`
     mkdirSync(dirname(path), { recursive: true })
     await page.screenshot({ path, fullPage: true })
+    pruneFailureScreenshots(dirname(path))
     return path
   } catch {
     return undefined
+  }
+}
+
+/** Best-effort: keep the newest `keep` failure screenshots and unlink the rest. */
+export function pruneFailureScreenshots(directory: string, keep = 30): void {
+  try {
+    const files = readdirSync(directory)
+      .filter((name) => name.endsWith('.png'))
+      .map((name) => ({ name, mtime: statSync(join(directory, name)).mtimeMs }))
+      .sort((a, b) => b.mtime - a.mtime)
+
+    for (const file of files.slice(keep)) {
+      try {
+        unlinkSync(join(directory, file.name))
+      } catch {
+        // already gone
+      }
+    }
+  } catch {
+    // no failures dir yet, or unreadable: nothing to prune
   }
 }
 
