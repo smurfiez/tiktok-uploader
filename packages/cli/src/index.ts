@@ -14,6 +14,7 @@ import {
   SELECTORS,
   acquireLock,
   addAccount,
+  applyImportedCookies,
   assertAccountId,
   assertSchedulable,
   sidecarTitle,
@@ -34,7 +35,7 @@ import {
   loadQueue,
   loadSettings,
   loginInteractive,
-  parseNetscape,
+  parseCookieInput,
   releaseLock,
   removeAccount,
   removeQueueFile,
@@ -42,6 +43,7 @@ import {
   saveQueue,
   saveSettings,
   serializeNetscape,
+  sessionIdOf,
   setAccountLabel
 } from '@tiktok-uploader/core'
 import type { Job, QueueEvent, Settings, Visibility } from '@tiktok-uploader/core'
@@ -62,6 +64,19 @@ program
   .description('Upload and schedule TikTok videos from the terminal')
   .version(version)
   .showHelpAfterError()
+  .addHelpText(
+    'after',
+    [
+      '',
+      'Examples:',
+      '  tiktok-up init                                   first-run setup',
+      '  tiktok-up login --account main                   sign in once',
+      '  tiktok-up upload ./clips --dry-run               preview the schedule',
+      '  tiktok-up upload ./clips --start "tomorrow 18:00" --every 12h',
+      '  tiktok-up cookies import cookies.json --verify   import and check a session',
+      '  tiktok-up doctor                                 diagnose the browser and selectors'
+    ].join('\n')
+  )
   .exitOverride()
 
 const sub = (parent: Command, name: string, description: string): Command =>
@@ -165,6 +180,15 @@ sub(accounts, 'remove', 'Remove an account and its profile')
 
 sub(program, 'login', 'Sign in to TikTok in a headed browser')
   .option('--account <id>', 'account id (defaults to settings.defaultAccount)')
+  .addHelpText(
+    'after',
+    [
+      '',
+      'Examples:',
+      '  tiktok-up login                         sign in the default account',
+      '  tiktok-up login --account brand-main    sign in a specific account'
+    ].join('\n')
+  )
   .action(
     guard(async (options: { account?: string }) => {
       const accountId = resolveAccount(options.account)
@@ -201,20 +225,37 @@ sub(auth, 'status', 'Check whether an account is signed in')
 
 /* ----------------------------------------------------------------- cookies */
 
-const cookies = sub(program, 'cookies', 'Import or export Netscape cookies.txt')
+const cookies = sub(program, 'cookies', 'Import or export cookies')
+cookies.addHelpText(
+  'after',
+  [
+    '',
+    'Examples:',
+    '  tiktok-up cookies import cookies.json --verify   JSON export from Cookie-Editor',
+    '  tiktok-up cookies import sessionid.txt           bare sessionid or Cookie: header',
+    '  tiktok-up cookies import cookies.txt             Netscape cookies.txt',
+    '  tiktok-up cookies export /tmp/main-cookies.txt --account main'
+  ].join('\n')
+)
 
-sub(cookies, 'import', 'Load cookies.txt into the account profile')
-  .argument('<file>', 'Netscape cookies file')
+sub(cookies, 'import', 'Load cookies into the account profile (JSON, header, sessionid or Netscape .txt)')
+  .argument('<file>', 'cookies file')
   .option('--account <id>', 'account id (defaults to settings.defaultAccount)')
+  .option('--verify', 'launch the browser and confirm TikTok accepts the session')
   .action(
-    guard(async (file: string, options: { account?: string }) => {
+    guard(async (file: string, options: { account?: string; verify?: boolean }) => {
       const accountId = resolveAccount(options.account)
       const source = resolve(file)
       if (!existsSync(source)) throw new UsageError(`No cookies file at ${source}`)
 
-      const parsed = parseNetscape(readFileSync(source, 'utf8'))
+      const parsed = parseCookieInput(readFileSync(source, 'utf8'))
       if (parsed.length === 0) {
-        throw new UsageError(`${source} contains no cookies; export it as Netscape format`)
+        throw new UsageError(
+          `${source} has no cookies; use a JSON export, a Cookie: header, a sessionid or a Netscape .txt`
+        )
+      }
+      if (!sessionIdOf(parsed)) {
+        throw new UsageError(`${source} has no sessionid cookie; export the sessionid from tiktok.com`)
       }
 
       const target = cookiesPath(accountId)
@@ -223,6 +264,16 @@ sub(cookies, 'import', 'Load cookies.txt into the account profile')
       if (process.platform !== 'win32') chmodSync(target, 0o600)
 
       process.stdout.write(`Imported ${parsed.length} cookies into "${accountId}" (${target})\n`)
+
+      if (options.verify) {
+        const status = await applyImportedCookies(accountId, parsed, {
+          browserPath: loadSettings().browserPath
+        })
+        process.stdout.write(status.message + '\n')
+        if (!status.signedIn) {
+          process.exitCode = status.locked ? ExitCode.LockBusy : ExitCode.Auth
+        }
+      }
     })
   )
 
@@ -440,6 +491,19 @@ sub(program, 'upload', 'Upload or schedule videos')
   .option('--json', 'NDJSON output')
   .option('--max-schedule-days <days>', 'maximum scheduling horizon', Number)
   .option('-r, --recursive', 'include videos in subfolders')
+  .addHelpText(
+    'after',
+    [
+      '',
+      'Examples:',
+      '  tiktok-up upload ./clips                        post every video now',
+      '  tiktok-up upload ./clips --dry-run              print the schedule, no browser',
+      '  tiktok-up upload ./clips --start "tomorrow 18:00" --every 12h --jitter 15m',
+      '  tiktok-up upload ./clips --start "2026-12-01 18:00" --every 1d --window "09:00-21:00"',
+      '  tiktok-up upload ./clips --no-filename-caption  use only <video>.txt captions',
+      '  tiktok-up upload ./clip.mp4 --draft --headed    draft in a visible browser'
+    ].join('\n')
+  )
   .action(
     guard(async (paths: string[], options: UploadOptions) => {
       const accountId = resolveAccount(options.account)
@@ -483,6 +547,16 @@ sub(program, 'upload', 'Upload or schedule videos')
 /* ------------------------------------------------------------------- queue */
 
 const queue = sub(program, 'queue', 'Inspect and recover the persisted queue')
+queue.addHelpText(
+  'after',
+  [
+    '',
+    'Examples:',
+    '  tiktok-up queue status --account main',
+    '  tiktok-up queue retry-failed --account main --headed',
+    '  tiktok-up queue clear --account main --completed-only'
+  ].join('\n')
+)
 
 sub(queue, 'status', 'Show queued jobs')
   .option('--account <id>', 'account id (defaults to settings.defaultAccount)')
@@ -563,6 +637,15 @@ sub(queue, 'clear', 'Delete the queue')
 sub(program, 'doctor', 'Check browser, session and TikTok selectors')
   .option('--account <id>', 'account id (defaults to settings.defaultAccount)')
   .option('--json', 'NDJSON output')
+  .addHelpText(
+    'after',
+    [
+      '',
+      'Examples:',
+      '  tiktok-up doctor                        check the default account',
+      '  tiktok-up doctor --account main --json  machine-readable report'
+    ].join('\n')
+  )
   .action(
     guard(async (options: { account?: string; json?: boolean }) => {
       const accountId = resolveAccount(options.account)
@@ -627,7 +710,8 @@ const INIT_GUIDE = [
   'tiktok-up init needs an interactive terminal. Run the same steps by hand:',
   '  tiktok-up accounts add main',
   '  tiktok-up login --account main',
-  '  tiktok-up upload ./clips --dry-run'
+  '  tiktok-up upload ./clips --dry-run',
+  'Defaults (schedule horizon, AI label) live in settings.json in the data dir.'
 ].join('\n')
 
 const runInit = async (): Promise<void> => {
@@ -656,12 +740,12 @@ const runInit = async (): Promise<void> => {
       return reply || fallback
     }
 
-    const typedId = await answer('Account id [main]: ', 'main')
-    let accountId = 'main'
+    const typedId = await answer(`Account id [${settings.defaultAccount}]: `, settings.defaultAccount)
+    let accountId = settings.defaultAccount
     try {
       accountId = assertAccountId(typedId)
     } catch (error) {
-      say(`${(error as Error).message}, using "main"`)
+      say(`${(error as Error).message}, using "${settings.defaultAccount}"`)
     }
 
     const existing = listAccounts().find((account) => account.id === accountId)
@@ -710,6 +794,11 @@ const runInit = async (): Promise<void> => {
   }
 }
 
+const isCtrlD = (error: unknown): boolean =>
+  error instanceof Error &&
+  (error.message.includes('Ctrl+D') ||
+    (error as NodeJS.ErrnoException).code === 'ERR_USE_AFTER_CLOSE')
+
 sub(program, 'init', 'Interactive first-run setup (data dir, browser, account, defaults)').action(
   guard(async () => {
     if (!process.stdin.isTTY || !process.stdout.isTTY) {
@@ -717,7 +806,13 @@ sub(program, 'init', 'Interactive first-run setup (data dir, browser, account, d
       process.exitCode = ExitCode.Usage
       return
     }
-    await runInit()
+    try {
+      await runInit()
+    } catch (error) {
+      if (!isCtrlD(error)) throw error
+      process.stdout.write('\nCancelled\n')
+      process.exitCode = ExitCode.Usage
+    }
   })
 )
 

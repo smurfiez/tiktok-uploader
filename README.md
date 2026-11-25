@@ -12,13 +12,16 @@ TikTok API keys, no proxy setup.
 - **Multi-account** — one isolated browser profile per account; a login in
   either interface is a login in both. Accounts can run in parallel.
 
+**Docs:** [User Guide](docs/USER_GUIDE.md) · [CLI & Help](docs/HELP.md) ·
+[Troubleshooting](#troubleshooting)
+
 ## Requirements
 
 - Node.js 20+ for the CLI and for building from source
 - macOS, Windows or Linux
 - Chrome, Edge or Brave installed (the app drives your real browser; no bundled
-  Chromium download). Browsers are discovered in this order: `CHROME_PATH`,
-  the browser path in Settings, Brave, Chrome, Edge. If none is found, the app
+  Chromium download). Browsers are discovered in this order: `CHROME_PATH`, the
+  browser path in Settings, Chrome, Brave, Edge. If none is found, the app
   offers a **Get Chrome** button and a shortcut to the browser path setting.
 
 ## Install
@@ -53,10 +56,19 @@ npm run dist:desktop         # dmg / nsis / AppImage + deb in packages/desktop/r
 ## First run
 
 ```bash
+tiktok-up init     # interactive: data dir, browser, account, schedule horizon, AI label
+```
+
+Or do the same steps by hand:
+
+```bash
 tiktok-up accounts add main --label "Brand Main"
 tiktok-up login --account main     # opens a real browser window; sign in there
 tiktok-up auth status --account main
 ```
+
+`tiktok-up init` needs an interactive terminal. It prints the scripted steps
+(and where the defaults live) when stdin or stdout is not a TTY.
 
 The login persists in the account's browser profile, so later headless runs
 reuse it. The desktop app reads the same profile: after the command above it
@@ -73,12 +85,18 @@ tiktok-up accounts remove old
 ### Migrating an existing session
 
 ```bash
-tiktok-up cookies import cookies.txt --account main   # legacy Netscape file
+tiktok-up cookies import cookies.json --account main --verify
 tiktok-up cookies export /tmp/main-cookies.txt --account main
 ```
 
-`cookies.txt` is injected into the profile on the first headless run if the
-profile has no session. It is written with `0600` permission on POSIX.
+`cookies import` auto-detects the file: a JSON export (Cookie-Editor,
+EditThisCookie), a `Cookie:` header, a bare `sessionid` token, or a Netscape
+`cookies.txt`. It must contain a `sessionid`; `--verify` then launches the
+browser to confirm TikTok accepts the session (exit code `3` if not).
+
+The cookies are written to `profiles/<id>/cookies.txt` and injected into the
+profile on the first headless run if the profile has no session. The file is
+written with `0600` permission on POSIX.
 
 ## Desktop app
 
@@ -152,11 +170,15 @@ tiktok-up upload ./clips --account main --start "2026-12-01 18:00" --every 1d --
 `upload` takes files and/or directories (directories are scanned for supported
 videos; `-r` / `--recursive` includes subfolders) and accepts
 `--visibility everyone|friends|private`, `--ai-label` / `--no-ai-label`,
-`--max-schedule-days <days>`, `--headed`, `--dry-run` and `--json`. `--start`
-and `--every` must be used together.
+`--max-schedule-days <days>`, `--no-filename-caption`, `--headed`, `--dry-run`
+and `--json`. `--start` and `--every` must be used together.
 
-Captions come from a sidecar file (`clip.txt` next to `clip.mp4`), or from
-the filename without its render prefix.
+Captions come from a sidecar file (`clip.txt` next to `clip.mp4`), or from the
+filename without its render prefix. `--no-filename-caption` keeps the caption
+empty when there is no sidecar.
+
+`tiktok-up <command> --help` lists the same flags; the root `--help` ends with
+copy-pasteable examples.
 
 ### Queue recovery
 
