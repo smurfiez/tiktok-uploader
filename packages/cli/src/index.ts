@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
+import { createInterface } from 'node:readline/promises'
 
 import { Command, CommanderError } from 'commander'
 
@@ -22,6 +23,7 @@ import {
   checkSession,
   cookiesPath,
   createJob,
+  detectBrowsers,
   ensureDataDir,
   exportCookies,
   inspectAccount,
@@ -38,6 +40,7 @@ import {
   removeQueueFile,
   runQueue,
   saveQueue,
+  saveSettings,
   serializeNetscape,
   setAccountLabel
 } from '@tiktok-uploader/core'
@@ -617,6 +620,106 @@ sub(program, 'doctor', 'Check browser, session and TikTok selectors')
       else if (failed.length > 0) process.exitCode = ExitCode.Unexpected
     })
   )
+
+/* -------------------------------------------------------------------- init */
+
+const INIT_GUIDE = [
+  'tiktok-up init needs an interactive terminal. Run the same steps by hand:',
+  '  tiktok-up accounts add main',
+  '  tiktok-up login --account main',
+  '  tiktok-up upload ./clips --dry-run'
+].join('\n')
+
+const runInit = async (): Promise<void> => {
+  const say = (message: string): void => void process.stdout.write(message + '\n')
+
+  const dir = ensureDataDir()
+  let writableState = 'writable'
+  try {
+    const probe = resolve(dir, `.write-probe-${process.pid}`)
+    writeFileSync(probe, 'ok')
+    rmSync(probe, { force: true })
+  } catch (error) {
+    writableState = `not writable: ${(error as Error).message}`
+  }
+  say(`Data directory: ${dir} (${writableState})`)
+
+  const settings = loadSettings()
+  const browser = detectBrowsers(settings.browserPath).selected
+  if (browser) say(`Browser: ${browser.name} (${browser.path})`)
+  else say('No Chrome, Brave or Edge found. Install one, or set CHROME_PATH to a Chromium binary.')
+
+  const rl = createInterface({ input: process.stdin, output: process.stdout })
+  try {
+    const answer = async (question: string, fallback: string): Promise<string> => {
+      const reply = (await rl.question(question)).trim()
+      return reply || fallback
+    }
+
+    const typedId = await answer('Account id [main]: ', 'main')
+    let accountId = 'main'
+    try {
+      accountId = assertAccountId(typedId)
+    } catch (error) {
+      say(`${(error as Error).message}, using "main"`)
+    }
+
+    const existing = listAccounts().find((account) => account.id === accountId)
+    if (existing) {
+      say(`Account "${existing.id}" already exists (${existing.label}), keeping it`)
+    } else {
+      const label = await answer('Account label [Main]: ', 'Main')
+      const account = addAccount(accountId, label)
+      say(`Created account "${account.id}" (${account.label})`)
+    }
+    saveSettings({ defaultAccount: accountId })
+
+    const currentHorizon = settings.maxScheduleDays === 30 ? 30 : 10
+    const horizon = await answer(
+      `Scheduling horizon in days, 10 or 30 [${currentHorizon}]: `,
+      String(currentHorizon)
+    )
+    let maxScheduleDays = currentHorizon
+    if (horizon === '10' || horizon === '30') maxScheduleDays = Number(horizon)
+    else say(`"${horizon}" is not 10 or 30, keeping ${currentHorizon}`)
+
+    const currentAi = settings.aiLabel ? 'y' : 'n'
+    const ai = (
+      await answer(`Mark uploads as AI-generated, y or n [${currentAi}]: `, currentAi)
+    ).toLowerCase()
+    const isAi = ['y', 'yes'].includes(ai)
+    const isNotAi = ['n', 'no'].includes(ai)
+    let aiLabel = settings.aiLabel
+    if (isAi) aiLabel = true
+    else if (isNotAi) aiLabel = false
+    else say(`"${ai}" is not y or n, keeping ${currentAi}`)
+
+    saveSettings({ maxScheduleDays, aiLabel })
+
+    const signIn = (await answer('Sign in now? [Y/n]: ', 'y')).toLowerCase()
+    rl.close()
+
+    if (signIn !== 'n' && signIn !== 'no') {
+      await loginInteractive({ accountId, browserPath: settings.browserPath, report: say })
+    }
+
+    say('')
+    say('Ready. Try: tiktok-up upload ./clips --dry-run')
+  } finally {
+    rl.close()
+  }
+}
+
+sub(program, 'init', 'Interactive first-run setup (data dir, browser, account, defaults)').action(
+  guard(async () => {
+    if (!process.stdin.isTTY || !process.stdout.isTTY) {
+      process.stdout.write(`${INIT_GUIDE}\n`)
+      process.exitCode = ExitCode.Usage
+      return
+    }
+    await runInit()
+  })
+)
 
 /* -------------------------------------------------------------------- main */
 
