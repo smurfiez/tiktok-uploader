@@ -70,6 +70,13 @@ export function errText(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
 }
 
+/** Lock chip label: only the CLI's queue and doctor runs may claim "Locked by CLI". */
+export function lockLabel(source?: string): string {
+  if (source === 'desktop') return 'Busy (sync/login)'
+  if (source === 'queue' || source === 'doctor') return 'Locked by CLI'
+  return source ? `Locked by ${source}` : 'Locked by another process'
+}
+
 export function newJob(path: string, title: string, defaults: { visibility: Visibility; aiLabel: boolean }): Job {
   return {
     id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,

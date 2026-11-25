@@ -17,46 +17,21 @@ import { AccountSettingsModal } from './components/AccountSettingsModal'
 import { BrowserHelpModal } from './components/BrowserHelpModal'
 import { AccountsOverview } from './components/AccountsOverview'
 import { BulkModal } from './components/BulkModal'
-import { CompletedRow } from './components/CompletedRow'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { ConfirmModal } from './components/ConfirmModal'
 import { CopyToAccountsModal } from './components/CopyToAccountsModal'
 import { ImportCookiesModal } from './components/ImportCookiesModal'
-import { JobRow } from './components/JobRow'
+import { LogDrawer } from './components/LogDrawer'
 import { Modal } from './components/Modal'
+import { QueueWorkspace } from './components/QueueWorkspace'
+import type { WorkspaceTab } from './components/QueueWorkspace'
 import { SettingsModal } from './components/SettingsModal'
+import { Sidebar } from './components/Sidebar'
 import { TikTokLibraryView } from './components/TikTokLibraryView'
 import { ToastStack } from './components/ToastStack'
 import { ToggleSwitch } from './components/ToggleSwitch'
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  CookieIcon,
-  DownloadIcon,
-  EditIcon,
-  FolderIcon,
-  GridIcon,
-  LogInIcon,
-  MonitorIcon,
-  MoonIcon,
-  PlayIcon,
-  PlusIcon,
-  RefreshIcon,
-  SettingsIcon,
-  StopIcon,
-  SunIcon,
-  TrashIcon,
-  UploadCloudIcon
-} from './components/Icons'
-
-const THEMES: { value: ThemeMode; label: string; icon: typeof SunIcon }[] = [
-  { value: 'light', label: 'Light', icon: SunIcon },
-  { value: 'dark', label: 'Dark', icon: MoonIcon },
-  { value: 'system', label: 'System', icon: MonitorIcon }
-]
-
-type WorkspaceTab = 'queue' | 'completed' | 'library'
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
+import { PlayIcon, PlusIcon, StopIcon } from './components/Icons'
 
 const isActiveJob = (job: Job): boolean =>
   job.status === 'pending' || job.status === 'running' || job.status === 'failed'
@@ -98,7 +73,6 @@ export default function App() {
   const [libraryHasMore, setLibraryHasMore] = useState(false)
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const toastTimers = useRef<number[]>([])
-  const logRef = useRef<HTMLDivElement>(null)
   const saveTimer = useRef<number | undefined>(undefined)
   const refreshTimer = useRef<number | undefined>(undefined)
   const accountIdRef = useRef('')
@@ -378,12 +352,6 @@ export default function App() {
     })
   }, [addLog, labelOf, pushToast, refreshSoon])
 
-  // Auto-scroll the log drawer.
-  useEffect(() => {
-    const el = logRef.current
-    if (el) el.scrollTop = el.scrollHeight
-  }, [logs, logOpen])
-
   const updateJob = useCallback(
     (id: string, patch: Partial<Job>) => {
       commit(
@@ -454,16 +422,16 @@ export default function App() {
     return paths
   }
 
-  async function addVideos() {
+  const addVideos = useCallback(async () => {
     try {
       const paths = await window.api.videos.pick()
       if (paths.length) addItems(await window.api.videos.inspect(paths))
     } catch (e) {
       addLog(`Add videos failed: ${errText(e)}`, 'error')
     }
-  }
+  }, [addItems, addLog])
 
-  async function addFolder() {
+  const addFolder = useCallback(async () => {
     try {
       const dir = await window.api.videos.pickFolder()
       if (!dir) return
@@ -471,7 +439,7 @@ export default function App() {
     } catch (e) {
       addLog(`Add folder failed: ${errText(e)}`, 'error')
     }
-  }
+  }, [addItems, addLog, recursiveFolder])
 
   async function handleDrop(e: DragEvent<HTMLDivElement>) {
     e.preventDefault()
@@ -533,7 +501,7 @@ export default function App() {
     }
   }
 
-  async function scanLinkedFolder() {
+  const scanLinkedFolder = useCallback(async () => {
     if (!currentAccount?.sourceFolder) return
     try {
       const videos = await window.api.videos.inspect([currentAccount.sourceFolder], {
@@ -550,9 +518,9 @@ export default function App() {
     } catch (e) {
       addLog(`Scan folder failed: ${errText(e)}`, 'error')
     }
-  }
+  }, [addItems, addLog, currentAccount, pushToast, recursiveFolder])
 
-  async function toggleRecursiveFolder() {
+  const toggleRecursiveFolder = useCallback(async () => {
     if (!currentAccount) return
     const next = !recursiveFolder
     try {
@@ -567,7 +535,7 @@ export default function App() {
     } catch (e) {
       addLog(`Could not save the subfolder setting: ${errText(e)}`, 'error')
     }
-  }
+  }, [addLog, currentAccount, recursiveFolder])
 
   function applyBulk(timestamps: string[]) {
     let index = 0
@@ -584,7 +552,7 @@ export default function App() {
     pushToast(`Scheduled ${timestamps.length} video${timestamps.length === 1 ? '' : 's'}`, 'ok')
   }
 
-  function retryFailed() {
+  const retryFailed = useCallback(() => {
     const failed = jobsRef.current.filter((j) => j.status === 'failed').length
     if (!failed) {
       addLog('No failed jobs to retry')
@@ -593,9 +561,9 @@ export default function App() {
     commit(jobsRef.current.map((job): Job => (job.status === 'failed' ? { ...job, status: 'pending', error: undefined, screenshot: undefined } : job)))
     setStartError(null)
     setStartOpen(true)
-  }
+  }, [addLog, commit])
 
-  function clearFinished() {
+  const clearFinished = useCallback(() => {
     const current = jobsRef.current
     const next = current.filter((j) => j.status !== 'done' && j.status !== 'skipped')
     const removed = current.length - next.length
@@ -607,20 +575,23 @@ export default function App() {
     commit(next)
     addLog(`Removed ${removed} finished row(s)`)
     pushToast(`Cleared ${removed} completed row${removed === 1 ? '' : 's'}`, 'ok')
-  }
+  }, [addLog, commit, pushToast])
 
-  function requeue(job: Job) {
-    commit(
-      jobsRef.current.map((item): Job =>
-        item.id === job.id ? { ...item, status: 'pending', error: undefined, screenshot: undefined } : item
+  const requeue = useCallback(
+    (job: Job) => {
+      commit(
+        jobsRef.current.map((item): Job =>
+          item.id === job.id ? { ...item, status: 'pending', error: undefined, screenshot: undefined } : item
+        )
       )
-    )
-    addLog(`Re-queued ${baseName(job.videoPath)}`)
-    pushToast(`Moved "${baseName(job.videoPath)}" back to the queue`, 'ok')
-    setWorkspaceTab('queue')
-  }
+      addLog(`Re-queued ${baseName(job.videoPath)}`)
+      pushToast(`Moved "${baseName(job.videoPath)}" back to the queue`, 'ok')
+      setWorkspaceTab('queue')
+    },
+    [addLog, commit, pushToast]
+  )
 
-  async function signIn() {
+  const signIn = useCallback(async () => {
     if (!currentAccount) return
     setBusy(true)
     addLog(`Opening a browser window to sign in ${currentAccount.label}…`)
@@ -636,9 +607,9 @@ export default function App() {
     } finally {
       setBusy(false)
     }
-  }
+  }, [addLog, currentAccount, pushToast, refreshAccounts])
 
-  async function exportCookies() {
+  const exportCookies = useCallback(async () => {
     if (!currentAccount) return
     try {
       const result = await window.api.auth.exportCookies(currentAccount.id)
@@ -647,7 +618,7 @@ export default function App() {
     } catch (e) {
       pushToast(`Export failed: ${errText(e)}`, 'error')
     }
-  }
+  }, [currentAccount, pushToast])
 
   async function startQueue() {
     if (!currentAccount) return
@@ -760,10 +731,16 @@ export default function App() {
     }
   }
 
-  function openImport(account?: AccountSummary) {
+  const openImport = useCallback((account?: AccountSummary) => {
     if (!account) return
     setImportAccount(account)
-  }
+  }, [])
+
+  /** Rows pass their id; the job itself lives in the ref to keep the callback stable. */
+  const openCopy = useCallback((id: string) => {
+    const job = jobsRef.current.find((item) => item.id === id)
+    if (job) setCopyJob(job)
+  }, [])
 
   async function copyToAccounts(accountIds: string[], keepSchedule: boolean) {
     const job = copyJob
@@ -837,18 +814,21 @@ export default function App() {
     }
   }
 
-  async function pickTheme(next: ThemeMode) {
-    try {
-      setSettings(await window.api.settings.set({ theme: next }))
-    } catch (e) {
-      addLog(`Could not save the theme: ${errText(e)}`, 'error')
-    }
-  }
+  const pickTheme = useCallback(
+    async (next: ThemeMode) => {
+      try {
+        setSettings(await window.api.settings.set({ theme: next }))
+      } catch (e) {
+        addLog(`Could not save the theme: ${errText(e)}`, 'error')
+      }
+    },
+    [addLog]
+  )
 
-  function openAdd() {
+  const openAdd = useCallback(() => {
     setNewLabel('')
     setAddOpen(true)
-  }
+  }, [])
 
   async function addAccount(e: FormEvent) {
     e.preventDefault()
@@ -940,39 +920,39 @@ export default function App() {
     }
   }, [accountId, overview, workspaceTab, addLog])
 
-  // Cmd/Ctrl + 0 opens the overview, Cmd/Ctrl + 1..9 the visible accounts.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return
-      if (!/^[0-9]$/.test(e.key)) return
-      const el = document.activeElement as HTMLElement | null
-      if (
-        el &&
-        (el.tagName === 'INPUT' ||
-          el.tagName === 'TEXTAREA' ||
-          el.tagName === 'SELECT' ||
-          el.isContentEditable)
-      ) {
-        return
-      }
-      if (modalOpen) return
-      e.preventDefault()
-      if (e.key === '0') {
-        setOverview(true)
-        return
-      }
-      const target = visibleAccounts[Number(e.key) - 1]
-      if (!target) return
-      setOverview(false)
-      setAccountId(target.id)
+  const accountDragOver = useCallback((id: string) => {
+    setDragOver(false)
+    setDropTarget(id)
+  }, [])
+
+  const accountDragLeave = useCallback((id: string) => {
+    setDropTarget((current) => (current === id ? null : current))
+  }, [])
+
+  const openAccount = useCallback((id: string) => {
+    setOverview(false)
+    setAccountId(id)
+  }, [])
+
+  const selectAccount = useCallback(
+    (id: string) => {
+      openAccount(id)
       setWorkspaceTab('queue')
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [visibleAccounts, modalOpen])
+    },
+    [openAccount]
+  )
+
+  // Cmd/Ctrl + 0 opens the overview, Cmd/Ctrl + 1..9 the visible accounts.
+  const shortcuts = useMemo(() => {
+    const digits: Record<string, () => void> = { '0': () => setOverview(true) }
+    visibleAccounts.slice(0, 9).forEach((account, index) => {
+      digits[String(index + 1)] = () => selectAccount(account.id)
+    })
+    return digits
+  }, [selectAccount, visibleAccounts])
+  useKeyboardShortcuts({ digits: shortcuts, enabled: !modalOpen })
 
   const scheduledCount = runnableJobs.filter((j) => j.schedule).length
-  const errorCount = logs.filter((line) => line.level === 'error').length
   const signedOut = Boolean(currentAccount && !currentAccount.signedIn)
   const libraryCount = libraryFor === accountId && library ? library.items.length : null
   const progressTotal = activeJobs.length + completedJobs.length
@@ -992,49 +972,33 @@ export default function App() {
   }
 
   const logDrawer = (
-    <section className={`log-drawer ${logOpen ? 'open' : 'closed'}`} aria-label="Activity log">
-      <div className="log-header">
-        <button
-          type="button"
-          className="btn ghost sm"
-          aria-expanded={logOpen}
-          aria-controls="log-body"
-          onClick={() => setLogOpen((v) => !v)}
-        >
-          {logOpen ? <ChevronDownIcon size={13} /> : <ChevronRightIcon size={13} />}
-          Activity Log
-        </button>
-        <span className="hint">
-          {runningAccounts.size ? 'Running' : 'Idle'} · {logs.length} events
-        </span>
-        {errorCount ? (
-          <span className="badge error">
-            {errorCount} error{errorCount === 1 ? '' : 's'}
-          </span>
-        ) : null}
-        <span className="spacer" />
-        <button type="button" className="btn sm" onClick={() => setLogs([])} disabled={!logs.length}>
-          Clear
-        </button>
-        <button type="button" className="btn sm" onClick={() => void copyLog()} disabled={!logs.length}>
-          Copy
-        </button>
-      </div>
-      {logOpen ? (
-        <div className="log-body" id="log-body" ref={logRef} role="log" aria-live="polite">
-          {logs.length === 0 ? (
-            <div className="log-line">Waiting for events…</div>
-          ) : (
-            logs.map((line, i) => (
-              <div key={`${line.ts}-${i}`} className={line.level === 'error' ? 'log-line error' : 'log-line'}>
-                <span className="log-time">{line.ts}</span>
-                <span>{line.message}</span>
-              </div>
-            ))
-          )}
-        </div>
-      ) : null}
-    </section>
+    <LogDrawer
+      logs={logs}
+      open={logOpen}
+      running={runningAccounts.size > 0}
+      onToggle={() => setLogOpen((v) => !v)}
+      onClear={() => setLogs([])}
+      onCopy={() => void copyLog()}
+    />
+  )
+
+  const libraryView = currentAccount ? (
+    <TikTokLibraryView
+      key={currentAccount.id}
+      account={currentAccount}
+      library={libraryFor === accountId ? library : null}
+      syncing={syncing}
+      onSync={() => void syncLibrary()}
+      hasMore={libraryFor === accountId && libraryHasMore}
+      onLoadMore={() => void syncLibrary(((libraryFor === accountId ? library?.items.length : 0) ?? 0) + 50)}
+      onSignIn={() => void signIn()}
+      onImportCookies={() => openImport(currentAccount)}
+    />
+  ) : (
+    <div className="empty-card">
+      <h2>No account selected</h2>
+      <p>Pick an account in the sidebar to see its TikTok library.</p>
+    </div>
   )
 
   return (
@@ -1052,189 +1016,32 @@ export default function App() {
       }}
       onDrop={(e) => void handleDrop(e)}
     >
-      <aside className="sidebar">
-        <div className="brand">
-          <svg
-            className="brand-icon"
-            viewBox="0 0 1024 1024"
-            width="20"
-            height="20"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <defs>
-              <linearGradient id="brand-tile-bg" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#1c1b26" />
-                <stop offset="100%" stopColor="#0d0c11" />
-              </linearGradient>
-              <g id="brand-emblem" fill="none" strokeWidth="76" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M 340 456 L 512 276 L 684 456" />
-                <path d="M 512 288 L 512 604" />
-                <path d="M 288 612 L 288 684 Q 288 740 344 740 L 680 740 Q 736 740 736 684 L 736 612" />
-              </g>
-            </defs>
-            <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#brand-tile-bg)" />
-            <use href="#brand-emblem" transform="translate(-16, -12)" stroke="#25f4ee" />
-            <use href="#brand-emblem" transform="translate(16, 12)" stroke="#fe2c55" />
-            <use href="#brand-emblem" stroke="#ffffff" />
-            <rect
-              x="66"
-              y="66"
-              width="892"
-              height="892"
-              rx="198"
-              fill="none"
-              stroke="#ffffff"
-              strokeOpacity="0.1"
-              strokeWidth="4"
-            />
-          </svg>
-          TikTok Uploader
-        </div>
-
-        <button
-          type="button"
-          className={overview ? 'account-item all-accounts active' : 'account-item all-accounts'}
-          onClick={() => setOverview(true)}
-        >
-          <GridIcon size={14} />
-          <span className="account-name">All Accounts</span>
-          <span className="account-count">{accounts.length}</span>
-        </button>
-
-        <div className="section-title">
-          ACCOUNTS
-          <button type="button" className="icon-btn" aria-label="Add account" title="Add account" onClick={openAdd}>
-            <PlusIcon size={13} />
-          </button>
-        </div>
-
-        {accounts.length >= 5 ? (
-          <div className="sidebar-search">
-            <input
-              type="search"
-              value={filter}
-              placeholder="Filter accounts…"
-              aria-label="Filter accounts"
-              onChange={(e) => setFilter(e.target.value)}
-            />
-          </div>
-        ) : null}
-
-        <div className="account-list">
-          {visibleAccounts.map((account) => {
-            const dotClass =
-              account.running || runningAccounts.has(account.id)
-                ? 'status-dot running'
-                : account.locked
-                  ? 'status-dot locked'
-                  : account.signedIn
-                    ? 'status-dot ok'
-                    : 'status-dot off'
-            const active = account.id === accountId && !overview
-            return (
-              <button
-                key={account.id}
-                type="button"
-                className={`account-item${active ? ' active' : ''}${dropTarget === account.id ? ' drop-target' : ''}`}
-                title={account.label}
-                onClick={() => {
-                  setOverview(false)
-                  setAccountId(account.id)
-                }}
-                onDragOver={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  setDragOver(false)
-                  setDropTarget(account.id)
-                }}
-                onDragLeave={(e) => {
-                  e.stopPropagation()
-                  setDropTarget((current) => (current === account.id ? null : current))
-                }}
-                onDrop={(e) => void dropOnAccount(e, account)}
-              >
-                <span className={dotClass} />
-                {account.color ? <span className={`account-color color-${account.color}`} /> : null}
-                <span className="account-name">{account.label}</span>
-                <span className="account-badges">
-                  {account.failedCount > 0 ? <span className="account-badge bad">{`!${account.failedCount}`}</span> : null}
-                  {account.pendingCount > 0 ? <span className="account-badge">{account.pendingCount}</span> : null}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="account-actions">
-          <div className="account-actions-primary">
-            <button
-              type="button"
-              className="btn"
-              onClick={() => void signIn()}
-              disabled={!currentAccount || busy || currentAccount.locked}
-            >
-              <LogInIcon />
-              Sign In
-            </button>
-            <button
-              type="button"
-              className="btn"
-              title="Import Chrome Cookies"
-              onClick={() => openImport(currentAccount)}
-              disabled={!currentAccount || currentAccount.locked}
-            >
-              <CookieIcon />
-              Cookies
-            </button>
-          </div>
-          <div className="account-actions-secondary">
-            <button
-              type="button"
-              className="btn ghost sm"
-              onClick={() => void exportCookies()}
-              disabled={!currentAccount || currentAccount.locked}
-            >
-              <DownloadIcon />
-              Export
-            </button>
-            <button type="button" className="btn ghost sm" onClick={() => setEditAccount(currentAccount ?? null)} disabled={!currentAccount}>
-              <EditIcon />
-              Edit
-            </button>
-            <button
-              type="button"
-              className="btn danger sm"
-              onClick={() => setDeleteOpen(true)}
-              disabled={!currentAccount || currentAccount.locked}
-            >
-              <TrashIcon />
-              Delete
-            </button>
-          </div>
-        </div>
-
-        <div className="sidebar-footer">
-          <div className="segmented" role="group" aria-label="Theme">
-            {THEMES.map(({ value, label, icon: Icon }) => (
-              <button
-                key={value}
-                type="button"
-                className={theme === value ? 'seg-btn active' : 'seg-btn'}
-                aria-pressed={theme === value}
-                onClick={() => void pickTheme(value)}
-              >
-                <Icon size={13} />
-                {label}
-              </button>
-            ))}
-          </div>
-          <button type="button" className="btn" onClick={() => setSettingsOpen(true)}>
-            <SettingsIcon />
-            Settings
-          </button>
-        </div>
-      </aside>
+      <Sidebar
+        accounts={accounts}
+        visibleAccounts={visibleAccounts}
+        account={currentAccount}
+        accountId={accountId}
+        overview={overview}
+        runningAccounts={runningAccounts}
+        dropTarget={dropTarget}
+        filter={filter}
+        theme={theme}
+        busy={busy}
+        onFilter={setFilter}
+        onSelect={openAccount}
+        onOverview={() => setOverview(true)}
+        onAdd={openAdd}
+        onAccountDragOver={accountDragOver}
+        onAccountDragLeave={accountDragLeave}
+        onAccountDrop={(e, account) => void dropOnAccount(e, account)}
+        onSignIn={() => void signIn()}
+        onImport={() => openImport(currentAccount)}
+        onExport={() => void exportCookies()}
+        onEdit={() => setEditAccount(currentAccount ?? null)}
+        onDelete={() => setDeleteOpen(true)}
+        onTheme={(next) => void pickTheme(next)}
+        onSettings={() => setSettingsOpen(true)}
+      />
 
       <main className="workspace">
         {!accounts.length ? (
@@ -1251,10 +1058,7 @@ export default function App() {
             accounts={accounts}
             runningAccounts={runningAccounts}
             headed={headed}
-            onOpen={(id) => {
-              setOverview(false)
-              setAccountId(id)
-            }}
+            onOpen={openAccount}
             onEdit={(account) => setEditAccount(account)}
             onCookies={(account) => openImport(account)}
             onRun={(id) => void runAccount(id)}
@@ -1308,234 +1112,34 @@ export default function App() {
               </div>
             ) : null}
 
-            <nav className="workspace-tabs" role="tablist" aria-label="Workspace views">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={workspaceTab === 'queue'}
-                className={`workspace-tab${workspaceTab === 'queue' ? ' active' : ''}`}
-                onClick={() => setWorkspaceTab('queue')}
-              >
-                Queue
-                <span className="tab-count">{activeJobs.length}</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={workspaceTab === 'completed'}
-                className={`workspace-tab${workspaceTab === 'completed' ? ' active' : ''}`}
-                onClick={() => setWorkspaceTab('completed')}
-              >
-                Completed
-                <span className="tab-count">{completedJobs.length}</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={workspaceTab === 'library'}
-                className={`workspace-tab${workspaceTab === 'library' ? ' active' : ''}`}
-                onClick={() => setWorkspaceTab('library')}
-              >
-                TikTok Library
-                {libraryCount !== null ? <span className="tab-count">{libraryCount}</span> : null}
-              </button>
-            </nav>
-
-            {workspaceTab === 'queue' ? (
-              <>
-                <div className="sub-toolbar">
-                  <button type="button" className="btn" onClick={() => void addVideos()} disabled={!currentAccount}>
-                    <PlusIcon />
-                    Add Videos
-                  </button>
-                  <button type="button" className="btn" onClick={() => void addFolder()} disabled={!currentAccount}>
-                    <FolderIcon />
-                    Add Folder
-                  </button>
-                  <button
-                    type="button"
-                    className="option-pill"
-                    aria-pressed={recursiveFolder}
-                    title="Include videos inside nested subfolders when adding or dropping folders"
-                    onClick={() => void toggleRecursiveFolder()}
-                  >
-                    {recursiveFolder ? <CheckIcon size={12} /> : null}
-                    Subfolders
-                  </button>
-                  {currentAccount?.sourceFolder ? (
-                    <button
-                      type="button"
-                      className="btn"
-                      title={currentAccount.sourceFolder}
-                      onClick={() => void scanLinkedFolder()}
-                    >
-                      <RefreshIcon />
-                      Scan Folder
-                    </button>
-                  ) : null}
-                  <button type="button" className="btn" onClick={() => setBulkOpen(true)} disabled={!schedulableCount}>
-                    Bulk Schedule
-                  </button>
-                  {runnableJobs.some((job) => job.status === 'failed') ? (
-                    <button type="button" className="btn" onClick={retryFailed}>
-                      Retry Failed
-                    </button>
-                  ) : null}
-                  <span className="spacer" />
-                  <span className="stats">
-                    <span>
-                      <b>{activeJobs.length}</b> active
-                    </span>
-                    <span>
-                      <b>{scheduledCount}</b> scheduled
-                    </span>
-                    <span>
-                      <b>{completedJobs.length}</b> done
-                    </span>
-                  </span>
-                </div>
-
-                {activeJobs.length === 0 ? (
-                  <div className="empty-card">
-                    <UploadCloudIcon size={28} />
-                    <h2>{completedJobs.length ? 'All caught up' : 'No videos queued'}</h2>
-                    <p>
-                      {completedJobs.length
-                        ? `${completedJobs.length} completed video${completedJobs.length === 1 ? '' : 's'} in the Completed tab.`
-                        : 'Drop videos or a folder anywhere in this window, or add them here.'}
-                    </p>
-                    <div className="empty-actions">
-                      <button type="button" className="btn primary" onClick={() => void addVideos()}>
-                        <PlusIcon />
-                        Add Videos
-                      </button>
-                      <button type="button" className="btn" onClick={() => void addFolder()}>
-                        <FolderIcon />
-                        Add Folder
-                      </button>
-                      {completedJobs.length ? (
-                        <button type="button" className="btn" onClick={() => setWorkspaceTab('completed')}>
-                          View Completed
-                        </button>
-                      ) : null}
-                    </div>
-                    {signedOut ? (
-                      <div className="hint">
-                        Need to connect this account?{' '}
-                        <button type="button" className="text-link" onClick={() => void signIn()}>
-                          Sign In
-                        </button>{' '}
-                        or{' '}
-                        <button type="button" className="text-link" onClick={() => openImport(currentAccount)}>
-                          Import Chrome Cookies
-                        </button>
-                        .
-                      </div>
-                    ) : null}
-                  </div>
-                ) : (
-                  <div className="queue-surface">
-                    <div className="queue-scroll">
-                      <table className="queue-table">
-                        <thead>
-                          <tr className="queue-header">
-                            <th scope="col">Video</th>
-                            <th scope="col">Caption</th>
-                            <th scope="col">Schedule</th>
-                            <th scope="col">Settings</th>
-                            <th scope="col">Status</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {activeJobs.map((item) => (
-                            <JobRow
-                              key={item.id}
-                              job={item}
-                              maxScheduleDays={maxScheduleDays}
-                              onChange={(patch) => updateJob(item.id, patch)}
-                              onRemove={() => removeJob(item.id)}
-                              onCopyToAccounts={accounts.length > 1 ? () => setCopyJob(item) : undefined}
-                            />
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : workspaceTab === 'completed' ? (
-              <>
-                <div className="sub-toolbar">
-                  <span className="stats">
-                    <span>
-                      <b>{completedJobs.length}</b> completed
-                    </span>
-                  </span>
-                  <span className="spacer" />
-                  <button type="button" className="btn" onClick={clearFinished} disabled={!completedJobs.length}>
-                    <TrashIcon />
-                    Clear All Completed
-                  </button>
-                </div>
-
-                {completedJobs.length === 0 ? (
-                  <div className="empty-card">
-                    <h2>No completed uploads yet</h2>
-                    <p>Videos appear here once they finish uploading or are skipped.</p>
-                    <div className="empty-actions">
-                      <button type="button" className="btn" onClick={() => setWorkspaceTab('queue')}>
-                        View Queue
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="queue-surface">
-                    <div className="queue-scroll">
-                      <table className="queue-table">
-                        <thead>
-                          <tr className="queue-header">
-                            <th scope="col">Video</th>
-                            <th scope="col">Caption</th>
-                            <th scope="col">Schedule</th>
-                            <th scope="col">Settings</th>
-                            <th scope="col">Status</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {completedJobs.map((item) => (
-                            <CompletedRow
-                              key={item.id}
-                              job={item}
-                              onRequeue={() => requeue(item)}
-                              onRemove={() => removeJob(item.id)}
-                            />
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : currentAccount ? (
-              <TikTokLibraryView
-                key={currentAccount.id}
-                account={currentAccount}
-                library={libraryFor === accountId ? library : null}
-                syncing={syncing}
-                onSync={() => void syncLibrary()}
-                hasMore={libraryFor === accountId && libraryHasMore}
-                onLoadMore={() =>
-                  void syncLibrary(((libraryFor === accountId ? library?.items.length : 0) ?? 0) + 50)
-                }
-                onSignIn={() => void signIn()}
-                onImportCookies={() => openImport(currentAccount)}
-              />
-            ) : (
-              <div className="empty-card">
-                <h2>No account selected</h2>
-                <p>Pick an account in the sidebar to see its TikTok library.</p>
-              </div>
-            )}
+            <QueueWorkspace
+              tab={workspaceTab}
+              onTab={setWorkspaceTab}
+              activeJobs={activeJobs}
+              completedJobs={completedJobs}
+              scheduledCount={scheduledCount}
+              libraryCount={libraryCount}
+              account={currentAccount}
+              maxScheduleDays={maxScheduleDays}
+              recursiveFolder={recursiveFolder}
+              schedulableCount={schedulableCount}
+              signedOut={signedOut}
+              onCopyToAccounts={accounts.length > 1 ? openCopy : undefined}
+              onChangeJob={updateJob}
+              onRemoveJob={removeJob}
+              onRequeue={requeue}
+              onClearFinished={clearFinished}
+              onAddVideos={() => void addVideos()}
+              onAddFolder={() => void addFolder()}
+              onToggleSubfolders={() => void toggleRecursiveFolder()}
+              onScanFolder={() => void scanLinkedFolder()}
+              onBulkSchedule={() => setBulkOpen(true)}
+              onRetryFailed={retryFailed}
+              onSignIn={() => void signIn()}
+              onImportCookies={() => openImport(currentAccount)}
+            >
+              {libraryView}
+            </QueueWorkspace>
 
             {logDrawer}
           </>

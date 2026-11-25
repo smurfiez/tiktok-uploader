@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import type { Job, Visibility } from '@tiktok-uploader/core'
 import {
   SOFT_LIMIT,
@@ -16,9 +17,9 @@ import { CheckIcon, CloseIcon, CopyPlusIcon, FilmIcon, TrashIcon } from './Icons
 export interface JobRowProps {
   job: Job
   maxScheduleDays: number
-  onChange: (patch: Partial<Job>) => void
-  onRemove: () => void
-  onCopyToAccounts?: () => void
+  onChange: (id: string, patch: Partial<Job>) => void
+  onRemove: (id: string) => void
+  onCopyToAccounts?: (id: string) => void
 }
 
 interface PillProps {
@@ -44,7 +45,13 @@ function Pill({ label, active, onToggle, variant, title }: PillProps) {
   )
 }
 
-export function JobRow({ job, maxScheduleDays, onChange, onRemove, onCopyToAccounts }: JobRowProps) {
+export const JobRow = memo(function JobRow({
+  job,
+  maxScheduleDays,
+  onChange,
+  onRemove,
+  onCopyToAccounts
+}: JobRowProps) {
   const name = baseName(job.videoPath)
   const length = job.description.length
   const scheduleDisabled = job.draft || job.visibility === 'private'
@@ -52,9 +59,12 @@ export function JobRow({ job, maxScheduleDays, onChange, onRemove, onCopyToAccou
   const check = validateRowSchedule(job.schedule, maxScheduleDays)
   const screenshot = job.screenshot
 
+  // Every callback is id-based so the parent can pass stable functions.
+  const change = (patch: Partial<Job>) => onChange(job.id, patch)
+
   const setVisibility = (visibility: Visibility) => {
-    if (visibility === 'private' && job.schedule) onChange({ visibility, schedule: null })
-    else onChange({ visibility })
+    if (visibility === 'private' && job.schedule) change({ visibility, schedule: null })
+    else change({ visibility })
   }
 
   return (
@@ -74,7 +84,7 @@ export function JobRow({ job, maxScheduleDays, onChange, onRemove, onCopyToAccou
           value={job.description}
           aria-label={`Caption for ${name}`}
           placeholder="Write a caption"
-          onChange={(e) => onChange({ description: e.target.value })}
+          onChange={(e) => change({ description: e.target.value })}
         />
         <div className="caption-meta">
           <span className="char-count">
@@ -97,7 +107,7 @@ export function JobRow({ job, maxScheduleDays, onChange, onRemove, onCopyToAccou
             disabled={scheduleDisabled}
             aria-label={`Schedule for ${name}`}
             title={scheduleDisabled ? disabledReason : undefined}
-            onChange={(e) => onChange({ schedule: localToIso(e.target.value) })}
+            onChange={(e) => change({ schedule: localToIso(e.target.value) })}
           />
           {job.schedule && !scheduleDisabled ? (
             <button
@@ -105,7 +115,7 @@ export function JobRow({ job, maxScheduleDays, onChange, onRemove, onCopyToAccou
               className="clear-btn"
               title="Clear schedule (post now)"
               aria-label="Clear schedule"
-              onClick={() => onChange({ schedule: null })}
+              onClick={() => change({ schedule: null })}
             >
               <CloseIcon size={12} />
             </button>
@@ -134,12 +144,12 @@ export function JobRow({ job, maxScheduleDays, onChange, onRemove, onCopyToAccou
             variant="draft"
             active={job.draft}
             title="Save as draft: scheduling is not allowed"
-            onToggle={() => onChange({ draft: !job.draft, schedule: !job.draft ? null : job.schedule })}
+            onToggle={() => change({ draft: !job.draft, schedule: !job.draft ? null : job.schedule })}
           />
-          <Pill label="AI" active={job.aiLabel} onToggle={() => onChange({ aiLabel: !job.aiLabel })} />
-          <Pill label="Comment" active={job.comment} onToggle={() => onChange({ comment: !job.comment })} />
-          <Pill label="Duet" active={job.duet} onToggle={() => onChange({ duet: !job.duet })} />
-          <Pill label="Stitch" active={job.stitch} onToggle={() => onChange({ stitch: !job.stitch })} />
+          <Pill label="AI" active={job.aiLabel} onToggle={() => change({ aiLabel: !job.aiLabel })} />
+          <Pill label="Comment" active={job.comment} onToggle={() => change({ comment: !job.comment })} />
+          <Pill label="Duet" active={job.duet} onToggle={() => change({ duet: !job.duet })} />
+          <Pill label="Stitch" active={job.stitch} onToggle={() => change({ stitch: !job.stitch })} />
         </div>
       </td>
 
@@ -170,7 +180,7 @@ export function JobRow({ job, maxScheduleDays, onChange, onRemove, onCopyToAccou
               className="btn ghost sm"
               title="Copy to accounts"
               aria-label="Copy to accounts"
-              onClick={onCopyToAccounts}
+              onClick={() => onCopyToAccounts(job.id)}
             >
               <CopyPlusIcon />
             </button>
@@ -180,7 +190,7 @@ export function JobRow({ job, maxScheduleDays, onChange, onRemove, onCopyToAccou
             className="remove-btn"
             aria-label="Remove row"
             disabled={job.status === 'running'}
-            onClick={onRemove}
+            onClick={() => onRemove(job.id)}
           >
             <TrashIcon />
           </button>
@@ -188,4 +198,4 @@ export function JobRow({ job, maxScheduleDays, onChange, onRemove, onCopyToAccou
       </td>
     </tr>
   )
-}
+})

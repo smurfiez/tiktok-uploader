@@ -1,4 +1,5 @@
 import type { AccountSummary } from '@tiktok-uploader/core'
+import { lockLabel } from '../utils'
 
 export interface AccountChipProps {
   account?: AccountSummary
@@ -18,13 +19,11 @@ export function AccountChip({ account, checking }: AccountChipProps) {
     )
   }
   if (account.locked) {
+    const source = account.lockSource
     return (
-      <span
-        className="chip locked"
-        title={account.lockSource ? `Locked by ${account.lockSource}` : 'Locked by another process'}
-      >
+      <span className="chip locked" title={source ? `Locked by ${source}` : 'Locked by another process'}>
         <span className="status-dot locked" />
-        Locked by CLI
+        {lockLabel(source)}
       </span>
     )
   }
