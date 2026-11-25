@@ -67,6 +67,7 @@ export default function App() {
   const [startError, setStartError] = useState<string | null>(null)
   const [browserHelp, setBrowserHelp] = useState(false)
   const [authChecking, setAuthChecking] = useState(false)
+  const [signedOutDismissed, setSignedOutDismissed] = useState(false)
   const [library, setLibrary] = useState<AccountLibrary | null>(null)
   const [libraryFor, setLibraryFor] = useState('')
   const [syncing, setSyncing] = useState(false)
@@ -270,6 +271,29 @@ export default function App() {
       alive = false
     }
   }, [accountId, isCurrentRunning, addLog, labelOf])
+
+  /** Force a fresh session check; the account switcher otherwise reuses a cached result. */
+  const refreshSession = useCallback(
+    async (id: string) => {
+      setAuthChecking(true)
+      try {
+        const status = await window.api.auth.status(id)
+        if (status.locked) return
+        await refreshAccounts()
+        if (!status.signedIn) {
+          const clean = /tiktok-up login/i.test(status.message)
+            ? 'Not signed in — click Sign In or Import Chrome Cookies'
+            : status.message
+          addLog(`${labelOf(id)}: ${clean}`, 'error')
+        }
+      } catch (error) {
+        addLog(`Session check failed: ${errText(error)}`, 'error')
+      } finally {
+        setAuthChecking(false)
+      }
+    },
+    [addLog, labelOf, refreshAccounts]
+  )
 
   // Live queue events from main.
   useEffect(() => {
@@ -785,6 +809,66 @@ export default function App() {
     }
   }
 
+  /** Removes an account's slot from the Run All batch; it never started. */
+  const cancelQueued = useCallback(
+    async (id: string) => {
+      try {
+        const result = await window.api.queue.stop(id)
+        await refreshAccounts()
+        pushToast(
+          result.stopped ? `Cancelled the queued run for "${labelOf(id)}"` : 'Nothing to cancel',
+          result.stopped ? 'ok' : 'info'
+        )
+      } catch (e) {
+        pushToast(`Cancel failed: ${errText(e)}`, 'error')
+      }
+    },
+    [labelOf, pushToast, refreshAccounts]
+  )
+
+  /** Re-runs one failed row with a visible browser, leaving the rest of the queue alone. */
+  const retryVisible = useCallback(
+    async (id: string) => {
+      const account = accountIdRef.current
+      const target = jobsRef.current.find((job) => job.id === id)
+      if (!account || !target) return
+      const next = jobsRef.current.map((job): Job =>
+        job.id === id ? { ...job, status: 'pending', error: undefined, screenshot: undefined } : job
+      )
+      commit(next)
+      // queue.start persists immediately; drop the debounced save so it cannot
+      // write a stale snapshot over the run's own transitions.
+      window.clearTimeout(saveTimer.current)
+      setBusy(true)
+      try {
+        const result = await window.api.queue.start({ accountId: account, jobs: next, headed: true, jobIds: [id] })
+        if (!result.started) {
+          // put the failure message and screenshot back before reporting
+          commit(jobsRef.current.map((job) => (job.id === id ? target : job)))
+          const message = result.error ?? 'Could not start the retry'
+          addLog(message, 'error')
+          pushToast(message, 'error')
+          return
+        }
+        setRunningAccounts((prev) => new Set(prev).add(account))
+        setStoppingAccounts((prev) => {
+          const remaining = new Set(prev)
+          remaining.delete(account)
+          return remaining
+        })
+        addLog(`Retrying ${baseName(target.videoPath)} with a visible browser`)
+        pushToast('Retrying with a visible browser', 'ok')
+      } catch (e) {
+        const message = `Retry failed: ${errText(e)}`
+        addLog(message, 'error')
+        pushToast(message, 'error')
+      } finally {
+        setBusy(false)
+      }
+    },
+    [addLog, commit, pushToast]
+  )
+
   const openImport = useCallback((account?: AccountSummary) => {
     if (!account) return
     setImportAccount(account)
@@ -1001,13 +1085,38 @@ export default function App() {
 
   // Cmd/Ctrl + 0 opens the overview, Cmd/Ctrl + 1..9 the visible accounts.
   const shortcuts = useMemo(() => {
-    const digits: Record<string, () => void> = { '0': () => setOverview(true) }
+    const map: Record<string, () => void> = {
+      'mod+0': () => setOverview(true),
+      'mod+,': () => setSettingsOpen(true),
+      'mod+l': () => setLogOpen((open) => !open)
+    }
     visibleAccounts.slice(0, 9).forEach((account, index) => {
-      digits[String(index + 1)] = () => selectAccount(account.id)
+      map[`mod+${index + 1}`] = () => selectAccount(account.id)
     })
-    return digits
-  }, [selectAccount, visibleAccounts])
-  useKeyboardShortcuts({ digits: shortcuts, enabled: !modalOpen })
+    // Workspace actions only make sense with an account open.
+    if (currentAccount && !overview) {
+      map['mod+o'] = () => void addVideos()
+      map['mod+shift+o'] = () => void addFolder()
+      if (schedulableCount) map['mod+b'] = () => setBulkOpen(true)
+      if (runnableJobs.length) {
+        map['mod+enter'] = () => {
+          setStartError(null)
+          setStartOpen(true)
+        }
+      }
+    }
+    return map
+  }, [
+    addFolder,
+    addVideos,
+    currentAccount,
+    overview,
+    runnableJobs.length,
+    schedulableCount,
+    selectAccount,
+    visibleAccounts
+  ])
+  useKeyboardShortcuts({ bindings: shortcuts, enabled: !modalOpen })
 
   const scheduledCount = runnableJobs.filter((j) => j.schedule).length
   const signedOut = Boolean(currentAccount && !currentAccount.signedIn)
@@ -1091,6 +1200,7 @@ export default function App() {
         onAccountDragOver={accountDragOver}
         onAccountDragLeave={accountDragLeave}
         onAccountDrop={(e, account) => void dropOnAccount(e, account)}
+        onCancelQueued={cancelQueued}
         onSignIn={() => void signIn()}
         onImport={() => openImport(currentAccount)}
         onExport={() => void exportCookies()}
@@ -1120,6 +1230,7 @@ export default function App() {
             onCookies={(account) => openImport(account)}
             onRun={(id) => void runAccount(id)}
             onStop={(id) => void stopAccount(id)}
+            onCancelQueued={cancelQueued}
             onChanged={() => void refreshAccounts()}
             onNotify={pushToast}
             stoppingAccounts={stoppingAccounts}
@@ -1128,12 +1239,11 @@ export default function App() {
           <>
             <header className="workspace-header">
               <h2>{currentAccount?.label ?? 'No account'}</h2>
-              <AccountChip account={currentAccount} checking={authChecking} />
-              {signedOut ? (
-                <button type="button" className="btn ghost sm" onClick={() => openImport(currentAccount)}>
-                  Import Chrome Cookies
-                </button>
-              ) : null}
+              <AccountChip
+                account={currentAccount}
+                checking={authChecking}
+                onClick={currentAccount ? () => void refreshSession(currentAccount.id) : undefined}
+              />
               <span className="spacer" />
               <label className="header-toggle">
                 Show browser
@@ -1181,6 +1291,8 @@ export default function App() {
               recursiveFolder={recursiveFolder}
               schedulableCount={schedulableCount}
               signedOut={signedOut}
+              showSignedOutBanner={signedOut && !signedOutDismissed}
+              onDismissSignedOut={() => setSignedOutDismissed(true)}
               onCopyToAccounts={accounts.length > 1 ? openCopy : undefined}
               onChangeJob={updateJob}
               onRemoveJob={removeJob}
@@ -1194,6 +1306,7 @@ export default function App() {
               onScanFolder={() => void scanLinkedFolder()}
               onBulkSchedule={() => setBulkOpen(true)}
               onRetryFailed={retryFailed}
+              onRetryVisible={retryVisible}
               onSignIn={() => void signIn()}
               onImportCookies={() => openImport(currentAccount)}
             >

@@ -46,7 +46,7 @@ const api: TiktokApi = {
       ipcRenderer.invoke('schedule:stagger', { count, rule, accountId })
   },
   system: {
-    diagnostics: () => ipcRenderer.invoke('system:diagnostics'),
+    diagnostics: (browserPath?: string) => ipcRenderer.invoke('system:diagnostics', browserPath),
     pickBrowser: () => ipcRenderer.invoke('system:pick-browser'),
     openDataDir: () => ipcRenderer.invoke('system:open-data-dir')
   },
@@ -55,7 +55,7 @@ const api: TiktokApi = {
     save: (accountId: string, jobs: Job[]) =>
       ipcRenderer.invoke('queue:save', { accountId, jobs }),
     append: (input: { accountId: string; jobs: Job[] }) => ipcRenderer.invoke('queue:append', input),
-    start: (input: { accountId: string; jobs: Job[]; headed?: boolean }) =>
+    start: (input: { accountId: string; jobs: Job[]; headed?: boolean; jobIds?: string[] }) =>
       ipcRenderer.invoke('queue:start', input),
     startAll: (input: { accountIds: string[]; headed?: boolean }) =>
       ipcRenderer.invoke('queue:start-all', input),

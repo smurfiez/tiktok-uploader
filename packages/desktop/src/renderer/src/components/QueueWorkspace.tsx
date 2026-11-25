@@ -7,7 +7,7 @@ import {
   appendHashtags,
   validateRowSchedule
 } from '../utils'
-import { AlertIcon, CheckIcon, FolderIcon, PlusIcon, RefreshIcon, TrashIcon, UploadCloudIcon } from './Icons'
+import { AlertIcon, CheckIcon, CloseIcon, FolderIcon, PlusIcon, RefreshIcon, TrashIcon, UploadCloudIcon } from './Icons'
 import { CompletedRow } from './CompletedRow'
 import { JobRow } from './JobRow'
 
@@ -25,6 +25,9 @@ export interface QueueWorkspaceProps {
   recursiveFolder: boolean
   schedulableCount: number
   signedOut: boolean
+  /** Show the inline signed-out banner below the tabs. */
+  showSignedOutBanner: boolean
+  onDismissSignedOut: () => void
   /** Present only when a second account exists to copy jobs into. */
   onCopyToAccounts?: (ids: string[]) => void
   onChangeJob: (id: string, patch: Partial<Job>) => void
@@ -39,6 +42,7 @@ export interface QueueWorkspaceProps {
   onScanFolder: () => void
   onBulkSchedule: () => void
   onRetryFailed: () => void
+  onRetryVisible: (id: string) => void
   onSignIn: () => void
   onImportCookies: () => void
   /** The TikTok Library tab body, owned by App. */
@@ -130,6 +134,8 @@ export function QueueWorkspace({
   recursiveFolder,
   schedulableCount,
   signedOut,
+  showSignedOutBanner,
+  onDismissSignedOut,
   onCopyToAccounts,
   onChangeJob,
   onRemoveJob,
@@ -143,6 +149,7 @@ export function QueueWorkspace({
   onScanFolder,
   onBulkSchedule,
   onRetryFailed,
+  onRetryVisible,
   onSignIn,
   onImportCookies,
   children
@@ -258,6 +265,29 @@ export function QueueWorkspace({
           {libraryCount !== null ? <span className="tab-count">{libraryCount}</span> : null}
         </button>
       </nav>
+
+      {showSignedOutBanner ? (
+        <div className="signed-out-banner" role="note">
+          <AlertIcon size={14} />
+          <span>This account isn&apos;t signed in to TikTok yet.</span>
+          <button type="button" className="btn primary sm" onClick={onSignIn}>
+            Sign In
+          </button>
+          <button type="button" className="btn ghost sm" onClick={onImportCookies}>
+            Import Chrome Cookies
+          </button>
+          <span className="spacer" />
+          <button
+            type="button"
+            className="icon-btn"
+            title="Dismiss"
+            aria-label="Dismiss signed-out banner"
+            onClick={onDismissSignedOut}
+          >
+            <CloseIcon size={12} />
+          </button>
+        </div>
+      ) : null}
 
       {tab === 'queue' ? (
         <>
@@ -480,6 +510,7 @@ export function QueueWorkspace({
                         onRemove={onRemoveJob}
                         onMove={onMoveJob}
                         onCopyToAccounts={onCopyToAccounts ? copyRow : undefined}
+                        onRetryVisible={onRetryVisible}
                       />
                     ))}
                   </tbody>

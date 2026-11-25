@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { Settings, ThemeMode, Visibility } from '@tiktok-uploader/core'
 import { VISIBILITIES, errText } from '../utils'
 import { MonitorIcon, MoonIcon, SunIcon } from './Icons'
 import { Modal } from './Modal'
 import { ToggleSwitch } from './ToggleSwitch'
+
+type Diagnostics = Awaited<ReturnType<typeof window.api.system.diagnostics>>
 
 const THEMES: { value: ThemeMode; label: string; icon: typeof SunIcon }[] = [
   { value: 'light', label: 'Light', icon: SunIcon },
@@ -28,6 +30,51 @@ export function SettingsModal({ settings, onClose, onSaved }: SettingsModalProps
   const [maxConcurrent, setMaxConcurrent] = useState(settings.maxConcurrentAccounts ?? 2)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [picking, setPicking] = useState(false)
+  const [diagnostics, setDiagnostics] = useState<Diagnostics | null>(null)
+
+  const refreshDiagnostics = useCallback(async (path: string) => {
+    try {
+      setDiagnostics(await window.api.system.diagnostics(path.trim() || undefined))
+    } catch {
+      setDiagnostics(null)
+    }
+  }, [])
+
+  // Re-check on open and whenever the path changes, so a bad path is visible
+  // before it is saved.
+  useEffect(() => {
+    void refreshDiagnostics(browserPath)
+  }, [browserPath, refreshDiagnostics])
+
+  async function browse() {
+    setPicking(true)
+    setError(null)
+    try {
+      const picked = await window.api.system.pickBrowser()
+      if (!picked) return
+      setBrowserPath(picked)
+      await refreshDiagnostics(picked)
+    } catch (e) {
+      setError(errText(e))
+    } finally {
+      setPicking(false)
+    }
+  }
+
+  async function openDataDir() {
+    try {
+      const result = await window.api.system.openDataDir()
+      if (!result.ok) setError('Could not open the data folder')
+    } catch (e) {
+      setError(errText(e))
+    }
+  }
+
+  const configured = browserPath.trim()
+  const selected = diagnostics?.browser.selected ?? null
+  // CHROME_PATH can outrank settings, so a valid configured path may not be selected.
+  const configuredFound = Boolean(diagnostics?.browser.found.some((browser) => browser.source === 'settings'))
 
   async function save() {
     setBusy(true)
@@ -94,13 +141,46 @@ export function SettingsModal({ settings, onClose, onSaved }: SettingsModalProps
         <label className="field-label" htmlFor="set-browser">
           Browser path
         </label>
-        <input
-          id="set-browser"
-          type="text"
-          value={browserPath}
-          placeholder="Auto-detect Chrome / Edge / Brave"
-          onChange={(e) => setBrowserPath(e.target.value)}
-        />
+        <div className="field-row">
+          <input
+            id="set-browser"
+            type="text"
+            value={browserPath}
+            placeholder="Auto-detect Chrome / Edge / Brave"
+            onChange={(e) => setBrowserPath(e.target.value)}
+          />
+          <button type="button" className="btn" onClick={() => void browse()} disabled={picking}>
+            {picking ? 'Picking…' : 'Browse…'}
+          </button>
+        </div>
+        {diagnostics ? (
+          <div className="browser-status">
+            {selected ? (
+              <span className="status-line ok" title={selected.path}>
+                Detected: {selected.name}
+              </span>
+            ) : (
+              <span className="status-line warn">No browser detected</span>
+            )}
+            {configured && !configuredFound ? (
+              <span className="status-line warn">Configured browser not found: {configured}</span>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="field">
+        <span className="field-label">Data folder</span>
+        <div className="field-row">
+          <button type="button" className="btn" onClick={() => void openDataDir()}>
+            Open Data Folder
+          </button>
+          {diagnostics ? (
+            <span className="data-path" title={diagnostics.dataDir}>
+              {diagnostics.dataDir}
+            </span>
+          ) : null}
+        </div>
       </div>
 
       <div className="field">

@@ -38,6 +38,7 @@ export interface SidebarProps {
   onAccountDragOver: (id: string) => void
   onAccountDragLeave: (id: string) => void
   onAccountDrop: (e: DragEvent<HTMLButtonElement>, account: AccountSummary) => void
+  onCancelQueued: (id: string) => void
   onSignIn: () => void
   onImport: () => void
   onExport: () => void
@@ -65,6 +66,7 @@ export function Sidebar({
   onAccountDragOver,
   onAccountDragLeave,
   onAccountDrop,
+  onCancelQueued,
   onSignIn,
   onImport,
   onExport,
@@ -155,31 +157,44 @@ export function Sidebar({
                   : 'status-dot off'
           const active = item.id === accountId && !overview
           return (
-            <button
-              key={item.id}
-              type="button"
-              className={`account-item${active ? ' active' : ''}${dropTarget === item.id ? ' drop-target' : ''}`}
-              title={item.label}
-              onClick={() => onSelect(item.id)}
-              onDragOver={(e) => {
-                e.preventDefault()
-                e.stopPropagation()
-                onAccountDragOver(item.id)
-              }}
-              onDragLeave={(e) => {
-                e.stopPropagation()
-                onAccountDragLeave(item.id)
-              }}
-              onDrop={(e) => onAccountDrop(e, item)}
-            >
-              <span className={dotClass} />
-              {item.color ? <span className={`account-color color-${item.color}`} /> : null}
-              <span className="account-name">{item.label}</span>
-              <span className="account-badges">
-                {item.failedCount > 0 ? <span className="account-badge bad">{`!${item.failedCount}`}</span> : null}
-                {item.pendingCount > 0 ? <span className="account-badge">{item.pendingCount}</span> : null}
-              </span>
-            </button>
+            <div key={item.id} className="account-row">
+              <button
+                type="button"
+                className={`account-item${active ? ' active' : ''}${dropTarget === item.id ? ' drop-target' : ''}`}
+                title={item.label}
+                onClick={() => onSelect(item.id)}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  onAccountDragOver(item.id)
+                }}
+                onDragLeave={(e) => {
+                  e.stopPropagation()
+                  onAccountDragLeave(item.id)
+                }}
+                onDrop={(e) => onAccountDrop(e, item)}
+              >
+                <span className={dotClass} />
+                {item.color ? <span className={`account-color color-${item.color}`} /> : null}
+                <span className="account-name">{item.label}</span>
+                <span className="account-badges">
+                  {item.failedCount > 0 ? <span className="account-badge bad">{`!${item.failedCount}`}</span> : null}
+                  {item.pendingCount > 0 ? <span className="account-badge">{item.pendingCount}</span> : null}
+                  {item.queued ? <span className="account-badge warn">Queued</span> : null}
+                </span>
+              </button>
+              {item.queued ? (
+                <button
+                  type="button"
+                  className="btn danger sm account-cancel"
+                  title="Cancel queued run"
+                  aria-label={`Cancel queued run for ${item.label}`}
+                  onClick={() => onCancelQueued(item.id)}
+                >
+                  Cancel
+                </button>
+              ) : null}
+            </div>
           )
         })}
       </div>

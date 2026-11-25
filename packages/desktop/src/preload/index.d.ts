@@ -59,7 +59,7 @@ export interface TiktokApi {
   }
   system: {
     /** Versions, paths and the detected browser, for the diagnostics panel. */
-    diagnostics(): Promise<SystemDiagnostics>
+    diagnostics(browserPath?: string): Promise<SystemDiagnostics>
     /** Native picker; resolves a macOS .app to the binary inside it. */
     pickBrowser(): Promise<string | null>
     openDataDir(): Promise<{ ok: boolean }>
@@ -68,7 +68,13 @@ export interface TiktokApi {
     load(accountId: string): Promise<Job[]>
     save(accountId: string, jobs: Job[]): Promise<{ ok: boolean }>
     append(input: { accountId: string; jobs: Job[] }): Promise<{ added: number; total: number }>
-    start(input: { accountId: string; jobs: Job[]; headed?: boolean }): Promise<{ started: boolean; error?: string }>
+    start(input: {
+      accountId: string
+      jobs: Job[]
+      headed?: boolean
+      /** Runs only these jobs while persisting the full queue. */
+      jobIds?: string[]
+    }): Promise<{ started: boolean; error?: string }>
     startAll(input: { accountIds: string[]; headed?: boolean }): Promise<{ started: string[]; queued: string[]; skipped: string[] }>
     stop(accountId: string): Promise<{ stopped: boolean }>
   }

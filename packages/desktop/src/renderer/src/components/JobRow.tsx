@@ -14,6 +14,9 @@ import {
 } from '../utils'
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, CopyPlusIcon, FilmIcon, TrashIcon } from './Icons'
 
+/** Failures a human can clear by hand in a visible browser. */
+const RECOVERABLE = /captcha|login|expired|signed in/i
+
 export interface JobRowProps {
   job: Job
   maxScheduleDays: number
@@ -25,6 +28,7 @@ export interface JobRowProps {
   onRemove: (id: string) => void
   onMove: (id: string, delta: number) => void
   onCopyToAccounts?: (id: string) => void
+  onRetryVisible: (id: string) => void
 }
 
 interface PillProps {
@@ -60,7 +64,8 @@ export const JobRow = memo(function JobRow({
   onChange,
   onRemove,
   onMove,
-  onCopyToAccounts
+  onCopyToAccounts,
+  onRetryVisible
 }: JobRowProps) {
   const name = baseName(job.videoPath)
   const length = job.description.length
@@ -68,6 +73,7 @@ export const JobRow = memo(function JobRow({
   const disabledReason = job.draft ? 'Drafts cannot be scheduled' : 'Private posts cannot be scheduled'
   const check = validateRowSchedule(job.schedule, maxScheduleDays)
   const screenshot = job.screenshot
+  const recoverable = job.status === 'failed' && Boolean(job.error && RECOVERABLE.test(job.error))
 
   // Every callback is id-based so the parent can pass stable functions.
   const change = (patch: Partial<Job>) => onChange(job.id, patch)
@@ -193,6 +199,16 @@ export const JobRow = memo(function JobRow({
                 onClick={() => void window.api.reveal(screenshot)}
               >
                 {baseName(screenshot)}
+              </button>
+            ) : null}
+            {recoverable ? (
+              <button
+                type="button"
+                className="retry-visible"
+                title="Open a visible browser so you can clear the captcha or sign in"
+                onClick={() => onRetryVisible(job.id)}
+              >
+                Retry with browser visible
               </button>
             ) : null}
           </div>

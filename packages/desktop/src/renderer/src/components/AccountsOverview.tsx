@@ -26,6 +26,7 @@ export interface AccountsOverviewProps {
   onCookies(account: AccountSummary): void
   onRun(id: string): void
   onStop(id: string): void
+  onCancelQueued(id: string): void
   onChanged(): void | Promise<void>
   onNotify?: (message: string, tone?: 'info' | 'ok' | 'error') => void
 }
@@ -40,6 +41,7 @@ export function AccountsOverview({
   onCookies,
   onRun,
   onStop,
+  onCancelQueued,
   onChanged,
   onNotify
 }: AccountsOverviewProps) {
@@ -59,7 +61,7 @@ export function AccountsOverview({
   const pendingVideos = accounts.reduce((sum, a) => sum + a.pendingCount + a.failedCount, 0)
   const attention = accounts.filter((a) => a.failedCount > 0 || !a.signedIn).length
   const ready = accounts.filter(
-    (a) => a.signedIn && !a.locked && !runningAccounts.has(a.id) && a.pendingCount + a.failedCount > 0
+    (a) => a.signedIn && !a.locked && !a.queued && !runningAccounts.has(a.id) && a.pendingCount + a.failedCount > 0
   )
 
   async function checkAll() {
@@ -246,6 +248,7 @@ export function AccountsOverview({
                         <span className="badge error">{account.failedCount} failed</span>
                       ) : null}
                       {account.doneCount ? <span className="badge ok">{account.doneCount} done</span> : null}
+                      {account.queued ? <span className="badge warn">Queued</span> : null}
                       {!account.pendingCount &&
                       !account.scheduledCount &&
                       !account.failedCount &&
@@ -273,6 +276,11 @@ export function AccountsOverview({
                         >
                           <StopIcon />
                           {stopping ? 'Stopping…' : 'Stop'}
+                        </button>
+                      ) : account.queued ? (
+                        <button type="button" className="btn danger sm" onClick={() => onCancelQueued(account.id)}>
+                          <StopIcon />
+                          Cancel
                         </button>
                       ) : (
                         <button

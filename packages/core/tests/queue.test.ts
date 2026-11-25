@@ -119,6 +119,25 @@ describe('runQueue', () => {
     expect(job.error).toContain('Video file is empty')
   })
 
+  it('onlyJobIds runs the selected row and leaves the rest pending', async () => {
+    const first = createJob({ videoPath: join(home, 'first.mp4') }, settings)
+    const second = createJob({ videoPath: join(home, 'second.mp4') }, settings)
+    saveQueue('main', [first, second])
+
+    const result = await runQueue({
+      accountId: 'main',
+      jobs: [first, second],
+      onlyJobIds: [first.id],
+      browserPath: '/nonexistent/chrome-for-test'
+    })
+
+    expect(result.failed).toBe(1)
+    expect(first.status).toBe('failed')
+    expect(second.status).toBe('pending')
+    // the full queue is still what lands on disk
+    expect(loadQueue('main')).toEqual([first, second])
+  })
+
   it('retries a stale running job instead of leaving it stranded', async () => {
     const videoPath = join(home, 'stale.mp4')
     writeFileSync(videoPath, 'video')

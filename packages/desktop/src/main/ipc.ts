@@ -278,11 +278,11 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
     return next
   })
 
-  ipcMain.handle('system:diagnostics', () => ({
+  ipcMain.handle('system:diagnostics', (_event, browserPath?: string) => ({
     appVersion: app.getVersion(),
     platform: process.platform,
     dataDir: dataDir(),
-    browser: detectBrowsers(loadSettings().browserPath)
+    browser: detectBrowsers(browserPath ?? loadSettings().browserPath)
   }))
 
   ipcMain.handle('system:pick-browser', async () => {
@@ -472,7 +472,8 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
     contents: Electron.WebContents,
     accountId: string,
     jobs: Job[],
-    headed?: boolean
+    headed?: boolean,
+    onlyJobIds?: string[]
   ): { started: boolean; error?: string } {
     // starting supersedes a queued slot, so `queued` and `running` never overlap
     const queuedIndex = pendingBatch.findIndex((item) => item.accountId === accountId)
@@ -510,6 +511,7 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
       accountId,
       jobs,
       headed,
+      onlyJobIds,
       browserPath: settings.browserPath,
       maxScheduleDays: accountMaxDays(accountId),
       shouldStop: () => shouldStop,
@@ -574,8 +576,8 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
 
   ipcMain.handle(
     'queue:start',
-    (event, input: { accountId: string; jobs: Job[]; headed?: boolean }) =>
-      startRun(event.sender, input.accountId, input.jobs, input.headed)
+    (event, input: { accountId: string; jobs: Job[]; headed?: boolean; jobIds?: string[] }) =>
+      startRun(event.sender, input.accountId, input.jobs, input.headed, input.jobIds)
   )
 
   ipcMain.handle(

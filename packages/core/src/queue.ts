@@ -84,6 +84,8 @@ export interface RunQueueOptions {
   shouldStop?: () => boolean
   /** Persist after every transition (default true) */
   persist?: boolean
+  /** Run only these jobs, while still persisting the full queue. */
+  onlyJobIds?: string[]
 }
 
 export interface RunQueueResult {
@@ -112,6 +114,10 @@ export async function runQueue(options: RunQueueOptions): Promise<RunQueueResult
     authRequired: false,
     lockBusy: false
   }
+
+  const only = options.onlyJobIds ? new Set(options.onlyJobIds) : null
+  /** A single-row retry must not start the rest of the queue. */
+  const filtered = (job: Job): boolean => Boolean(only && !only.has(job.id))
 
   try {
     acquireLock(options.accountId, 'queue')
@@ -144,7 +150,7 @@ export async function runQueue(options: RunQueueOptions): Promise<RunQueueResult
   let runnable = 0
   for (const job of options.jobs) {
     // same condition as the run loop: a crashed 'running' job must be retried, not stranded
-    if (job.status === 'done' || job.status === 'skipped') continue
+    if (job.status === 'done' || job.status === 'skipped' || filtered(job)) continue
 
     const problem = preflightVideo(job.videoPath)
     if (!problem) {
@@ -215,7 +221,7 @@ export async function runQueue(options: RunQueueOptions): Promise<RunQueueResult
 
   try {
     for (const job of options.jobs) {
-      if (job.status === 'done' || job.status === 'skipped') continue
+      if (job.status === 'done' || job.status === 'skipped' || filtered(job)) continue
       if (unusable.has(job)) continue
 
       if (options.shouldStop?.()) {
@@ -286,7 +292,7 @@ export async function runQueue(options: RunQueueOptions): Promise<RunQueueResult
   } finally {
     if (options.shouldStop?.()) {
       for (const job of options.jobs) {
-        if (job.status === 'pending') {
+        if (job.status === 'pending' && !filtered(job)) {
           job.status = 'skipped'
           result.skipped++
           emit({ type: 'job-status', jobId: job.id, status: 'skipped' })

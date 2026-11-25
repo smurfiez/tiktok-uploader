@@ -3,29 +3,52 @@ import { useEffect, useRef } from 'react'
 export type ShortcutMap = Record<string, () => void>
 
 export interface KeyboardShortcutsOptions {
-  /** Cmd/Ctrl + digit (0-9) actions, keyed by the digit. */
-  digits?: ShortcutMap
+  /** Actions keyed by binding id, e.g. `mod+k` or `mod+shift+o`. */
+  bindings?: ShortcutMap
   /** Global switch, e.g. off while a modal is open. */
   enabled?: boolean
 }
 
-const isTypingTarget = (el: HTMLElement | null): boolean =>
-  Boolean(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable))
+export interface ShortcutEvent {
+  key: string
+  metaKey?: boolean
+  ctrlKey?: boolean
+  altKey?: boolean
+  shiftKey?: boolean
+}
+
+/** `mod` means Cmd on macOS and Ctrl elsewhere. */
+export function matchShortcut(event: ShortcutEvent, binding: string): boolean {
+  if (!(event.metaKey || event.ctrlKey) || event.altKey) return false
+  const parts = binding.toLowerCase().split('+')
+  const key = parts.pop() ?? ''
+  if (parts.includes('shift') !== Boolean(event.shiftKey)) return false
+  return event.key.toLowerCase() === key
+}
+
+export function isTypingTarget(el: HTMLElement | null): boolean {
+  return Boolean(
+    el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
+  )
+}
 
 /** Window-level Cmd/Ctrl shortcuts that never fire while typing or in a modal. */
-export function useKeyboardShortcuts({ digits, enabled = true }: KeyboardShortcutsOptions) {
+export function useKeyboardShortcuts({ bindings, enabled = true }: KeyboardShortcutsOptions) {
   // Latest handlers, so the window listener binds once.
-  const latest = useRef({ digits, enabled })
-  latest.current = { digits, enabled }
+  const latest = useRef({ bindings, enabled })
+  latest.current = { bindings, enabled }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const current = latest.current
-      if (!current.enabled || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return
-      if (!/^[0-9]$/.test(e.key)) return
+      if (!current.enabled) return
       if (isTypingTarget(document.activeElement as HTMLElement | null)) return
-      e.preventDefault()
-      current.digits?.[e.key]?.()
+      for (const [binding, run] of Object.entries(current.bindings ?? {})) {
+        if (!matchShortcut(e, binding)) continue
+        e.preventDefault()
+        run()
+        return
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
