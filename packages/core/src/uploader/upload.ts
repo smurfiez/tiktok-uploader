@@ -6,7 +6,7 @@
  * ported yet; every other field is.
  */
 
-import type { Locator, Page } from 'playwright-core'
+import type { Dialog, Locator, Page } from 'playwright-core'
 import { errors } from 'playwright-core'
 
 import {
@@ -41,6 +41,18 @@ export interface UploadJob {
 export type Reporter = (stage: string) => void
 
 export class UploadError extends Error {}
+
+/** Optional overlays are either there almost immediately or not at all. */
+const OVERLAY_WAIT = 2_500
+/** Playwright's locator.isVisible() ignores timeouts, so wait explicitly. */
+async function waitVisible(locator: Locator, timeoutMs: number): Promise<boolean> {
+  try {
+    await locator.waitFor({ state: 'visible', timeout: timeoutMs })
+    return true
+  } catch {
+    return false
+  }
+}
 
 export async function uploadVideo(
   page: Page,
@@ -80,8 +92,14 @@ async function goToUpload(page: Page, report: Reporter): Promise<void> {
   report('Opening the upload page')
 
   if (page.url() === PATHS.upload) {
-    await page.reload()
-    page.on('dialog', (dialog) => dialog.accept())
+    const accept = (dialog: Dialog): void => void dialog.accept()
+    // registered before the reload so a beforeunload prompt cannot block it
+    page.on('dialog', accept)
+    try {
+      await page.reload()
+    } finally {
+      page.off('dialog', accept)
+    }
   } else {
     await page.goto(PATHS.upload)
   }
@@ -96,7 +114,7 @@ async function removeCookiesBanner(page: Page): Promise<void> {
     .first()
 
   try {
-    if (await button.isVisible({ timeout: 5000 })) {
+    if (await waitVisible(button, OVERLAY_WAIT)) {
       await button.click()
     }
   } catch {
@@ -131,7 +149,7 @@ async function setVideo(page: Page, videoPath: string, report: Reporter): Promis
 async function removeSplitWindow(page: Page): Promise<void> {
   const window = page.locator(SELECTORS.splitWindow).first()
 
-  if (await window.isVisible({ timeout: TIMING.implicitWait }).catch(() => false)) {
+  if (await waitVisible(window, OVERLAY_WAIT)) {
     await window.click()
   }
 }
@@ -141,9 +159,8 @@ async function dismissOnboardingTour(page: Page): Promise<void> {
   for (let step = 0; step < 5; step++) {
     const button = page.locator(SELECTORS.onboardingTourButton).first()
 
-    if (!(await button.isVisible({ timeout: TIMING.implicitWait }).catch(() => false))) {
-      return
-    }
+    // the first step may arrive late; later steps are either there or the tour is over
+    if (!(await waitVisible(button, step === 0 ? 1_500 : 800))) return
     await button.click().catch(() => {})
   }
 
@@ -162,8 +179,10 @@ async function setInteractivity(page: Page, job: UploadJob): Promise<void> {
   for (const [selector, wanted] of toggles) {
     try {
       const box = page.locator(selector).first()
-      const checked = await box.isChecked()
-      if (checked !== wanted) await box.click()
+      // TikTok omits Duet/Stitch for some accounts: don't wait 30s for them
+      if ((await box.count()) === 0) continue
+      const checked = await box.isChecked({ timeout: OVERLAY_WAIT })
+      if (checked !== wanted) await box.click({ timeout: OVERLAY_WAIT })
     } catch {
       // the toggles are optional in the form, as in the Python package
     }
@@ -181,21 +200,29 @@ async function setDescription(page: Page, description: string, report: Reporter)
     await field.click()
     await clear(field)
     await field.click()
-    await sleep(1000)
 
-    for (const word of description.split(' ')) {
-      if (!word) continue
+    // no hashtag or mention lookups: a single fill beats per-character typing
+    if (!description.includes('#') && !description.includes('@')) {
+      await field.fill(description)
+      return
+    }
 
-      if (word.startsWith('#')) {
-        await field.pressSequentially(word, { delay: 50 })
-        await sleep(500)
-        await pickHashtag(page, field, word)
-      } else if (word.startsWith('@')) {
-        await field.pressSequentially(word)
+    await sleep(250)
+
+    // keep whitespace tokens so hashtags stay attached to their own line
+    for (const token of description.split(/(\s+)/)) {
+      if (!token) continue
+
+      if (token.startsWith('#')) {
+        await field.pressSequentially(token, { delay: 50 })
+        await sleep(250)
+        await pickHashtag(page, field, token)
+      } else if (token.startsWith('@')) {
+        await field.pressSequentially(token)
         await sleep(1000)
-        await pickMention(page, field, word)
+        await pickMention(page, field, token)
       } else {
-        await field.pressSequentially(`${word} `)
+        await field.pressSequentially(token)
       }
     }
   } catch (error) {
@@ -426,6 +453,32 @@ async function verifyTime(page: Page, hour: number, minute: number): Promise<voi
   }
 }
 
+/**
+ * Polls a button that stays disabled while TikTok processes the video. Long
+ * uploads can also expire the session or trip a captcha, so re-check auth as we go.
+ */
+async function waitUntilActionable(
+  page: Page,
+  locator: Locator,
+  isReady: (disabled: string | null) => boolean,
+  label: string
+): Promise<void> {
+  const deadline = Date.now() + TIMING.uploadingWait
+  let lastCheck = Date.now()
+
+  while (Date.now() < deadline) {
+    if (isReady(await locator.getAttribute('data-disabled'))) return
+
+    if (Date.now() - lastCheck >= 10_000) {
+      await assertSignedIn(page, label)
+      lastCheck = Date.now()
+    }
+    await sleep(1000)
+  }
+
+  throw new UploadError('Timed out waiting for TikTok to finish processing the video')
+}
+
 async function postVideo(page: Page, report: Reporter): Promise<void> {
   report('Posting')
 
@@ -434,14 +487,12 @@ async function postVideo(page: Page, report: Reporter): Promise<void> {
   const post = page.locator(SELECTORS.post).first()
   try {
     // the button stays disabled until the video has finished processing
-    for (let attempt = 0; attempt < TIMING.uploadingWait / 2000; attempt++) {
-      if ((await post.getAttribute('data-disabled')) === 'false') break
-      await sleep(2000)
-    }
-
+    await waitUntilActionable(page, post, (disabled) => disabled === 'false', 'the post button')
     await post.scrollIntoViewIfNeeded()
     await post.click()
-  } catch {
+  } catch (error) {
+    // the explicit processing timeout is final; a stale selector still gets the DOM fallback
+    if (error instanceof UploadError) throw error
     await page.evaluate(() => {
       const button = document.querySelector<HTMLElement>('.TUXButton--primary')
       button?.click()
@@ -466,10 +517,7 @@ async function saveDraft(page: Page, report: Reporter): Promise<void> {
   const draft = page.locator(SELECTORS.saveDraft).first()
 
   // the button stays disabled until the video has finished uploading
-  for (let attempt = 0; attempt < TIMING.uploadingWait / 2000; attempt++) {
-    if ((await draft.getAttribute('data-disabled')) !== 'true') break
-    await sleep(2000)
-  }
+  await waitUntilActionable(page, draft, (disabled) => disabled !== 'true', 'the draft button')
 
   await draft.scrollIntoViewIfNeeded()
   await draft.click()

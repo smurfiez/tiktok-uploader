@@ -38,7 +38,12 @@ const closeBrowser = async (close: () => Promise<void>): Promise<void> => {
 /** True once TikTok has stored a real session cookie in this profile. */
 export async function checkSession(page: Page): Promise<boolean> {
   await page.goto(PATHS.main, { waitUntil: 'domcontentloaded' })
-  const cookies = await page.context().cookies()
+  return hasSessionCookie(page.context())
+}
+
+/** Cookie-only check: no navigation, so callers can verify the session live. */
+export async function hasSessionCookie(context: BrowserContext): Promise<boolean> {
+  const cookies = await context.cookies('https://www.tiktok.com')
   return cookies.some((cookie) => cookie.name === 'sessionid' && cookie.value.length > 0)
 }
 
@@ -74,7 +79,9 @@ export interface EnsureAuthOptions {
 export async function ensureAuthenticated(options: EnsureAuthOptions): Promise<void> {
   const { context, page, accountId, report } = options
 
-  if (await checkSession(page)) {
+  // the profile already carries the session: the caller's target page verifies it live
+  // via assertSignedIn(), so skip the extra round-trip through PATHS.main
+  if (await hasSessionCookie(context)) {
     report('Signed in')
     return
   }
@@ -200,7 +207,13 @@ export async function inspectAccount(
   }
 
   const { page, context, close } = launched
+  // the session check only needs the DOM: skip heavy assets to cut check time
+  const blocked = new Set(['image', 'media', 'font'])
   try {
+    await page.route('**/*', (route) =>
+      blocked.has(route.request().resourceType()) ? route.abort() : route.continue()
+    )
+
     let signedIn = await checkSession(page)
     if (!signedIn) {
       const fallback = cookiesPath(accountId)
@@ -219,6 +232,7 @@ export async function inspectAccount(
   } catch (error) {
     return { signedIn: false, message: (error as Error).message }
   } finally {
+    await page.unroute('**/*').catch(() => {})
     releaseLock(accountId)
     await closeBrowser(close)
   }

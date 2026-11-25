@@ -6,6 +6,7 @@
 
 import { randomUUID } from 'node:crypto'
 import {
+  existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -137,6 +138,29 @@ export async function runQueue(options: RunQueueOptions): Promise<RunQueueResult
     })
   }
 
+  // Fail missing or empty sources before Chromium starts: an unmounted drive
+  // should not cost a browser launch, a login and a bogus screenshot per job.
+  const unusable = new Set<Job>()
+  let runnable = 0
+  for (const job of options.jobs) {
+    if (job.status !== 'pending' && job.status !== 'failed') continue
+
+    const problem = preflightVideo(job.videoPath)
+    if (!problem) {
+      runnable++
+      continue
+    }
+    unusable.add(job)
+    setStatus(job, 'failed', { error: problem })
+    result.failed++
+  }
+
+  if (runnable === 0) {
+    releaseLock(options.accountId)
+    emit({ type: 'queue-done', ...result })
+    return result
+  }
+
   let launched: Awaited<ReturnType<typeof launchContext>>
   try {
     launched = await launchContext({
@@ -191,6 +215,7 @@ export async function runQueue(options: RunQueueOptions): Promise<RunQueueResult
   try {
     for (const job of options.jobs) {
       if (job.status === 'done' || job.status === 'skipped') continue
+      if (unusable.has(job)) continue
 
       if (options.shouldStop?.()) {
         setStatus(job, 'skipped')
@@ -275,6 +300,16 @@ export async function runQueue(options: RunQueueOptions): Promise<RunQueueResult
 
   emit({ type: 'queue-done', ...result })
   return result
+}
+
+/** Failure message for a source TikTok could not upload, if any. */
+function preflightVideo(videoPath: string): string | undefined {
+  if (!existsSync(videoPath)) return `Video file not found on disk: ${videoPath}`
+  try {
+    return statSync(videoPath).size > 0 ? undefined : `Video file is empty: ${videoPath}`
+  } catch {
+    return `Video file not found on disk: ${videoPath}`
+  }
 }
 
 async function captureFailure(

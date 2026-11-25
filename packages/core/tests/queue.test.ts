@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { accountDir } from '../src/paths'
-import { createJob, loadQueue, pruneFailureScreenshots, saveQueue } from '../src/queue'
+import { createJob, loadQueue, pruneFailureScreenshots, runQueue, saveQueue } from '../src/queue'
 import type { Settings } from '../src/types'
 
 let home: string
@@ -85,6 +85,37 @@ describe('pruneFailureScreenshots', () => {
 
   it('is a no-op when the directory is missing', () => {
     expect(() => pruneFailureScreenshots(join(home, 'nope'))).not.toThrow()
+  })
+})
+
+describe('runQueue', () => {
+  it('fails a job whose video is missing before launching the browser', async () => {
+    const job = createJob({ videoPath: join(home, 'missing.mp4') }, settings)
+
+    const result = await runQueue({
+      accountId: 'main',
+      jobs: [job],
+      browserPath: '/nonexistent/chrome-for-test'
+    })
+
+    expect(result.failed).toBe(1)
+    expect(job.status).toBe('failed')
+    expect(job.error).toContain('Video file not found on disk')
+  })
+
+  it('fails a zero-byte video instead of uploading it', async () => {
+    const videoPath = join(home, 'empty.mp4')
+    writeFileSync(videoPath, '')
+    const job = createJob({ videoPath }, settings)
+
+    const result = await runQueue({
+      accountId: 'main',
+      jobs: [job],
+      browserPath: '/nonexistent/chrome-for-test'
+    })
+
+    expect(result.failed).toBe(1)
+    expect(job.error).toContain('Video file is empty')
   })
 })
 
