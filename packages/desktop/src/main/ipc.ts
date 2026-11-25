@@ -474,6 +474,10 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
     jobs: Job[],
     headed?: boolean
   ): { started: boolean; error?: string } {
+    // starting supersedes a queued slot, so `queued` and `running` never overlap
+    const queuedIndex = pendingBatch.findIndex((item) => item.accountId === accountId)
+    if (queuedIndex >= 0) pendingBatch.splice(queuedIndex, 1)
+
     if (activeRuns.has(accountId)) {
       return { started: false, error: `A run is already active for "${accountLabel(accountId)}"` }
     }
@@ -538,10 +542,18 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
     const cap = loadSettings().maxConcurrentAccounts ?? 2
     while (activeRuns.size < cap && pendingBatch.length > 0) {
       const next = pendingBatch.shift()
-      if (!next || next.contents.isDestroyed()) continue
-      if (activeRuns.has(next.accountId) || lockStatus(next.accountId) !== null) continue
-      const jobs = loadQueue(next.accountId)
-      if (!jobs.some(isRunnable)) continue
+      if (!next) continue
+      const jobs = next.contents.isDestroyed() ? [] : loadQueue(next.accountId)
+      if (
+        next.contents.isDestroyed() ||
+        activeRuns.has(next.accountId) ||
+        lockStatus(next.accountId) !== null ||
+        !jobs.some(isRunnable)
+      ) {
+        // dropped before starting: only this clears the renderer's queued badge
+        send(next.contents, next.accountId, { type: 'queue-done', done: 0, failed: 0, skipped: 0 })
+        continue
+      }
       startRun(next.contents, next.accountId, jobs, next.headed)
     }
   }

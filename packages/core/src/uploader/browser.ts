@@ -5,7 +5,7 @@
  * itself, and the UA/TLS fingerprint matches the real binary.
  */
 
-import { existsSync } from 'node:fs'
+import { accessSync, constants, existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { chromium, type BrowserContext, type Page } from 'playwright-core'
@@ -128,6 +128,18 @@ function autoCandidates(): AutoCandidate[] {
   ]
 }
 
+/** A detected path only counts when it is a file the OS will execute. */
+function launchable(path: string): boolean {
+  try {
+    if (!statSync(path).isFile()) return false
+    // Windows has no execute bit; Playwright launches `.exe` files directly.
+    if (process.platform !== 'win32') accessSync(path, constants.X_OK)
+    return true
+  } catch {
+    return false
+  }
+}
+
 /**
  * Non-launching discovery for the diagnostics UI. Precedence matches
  * `launchContext`: CHROME_PATH, then the configured path, then Chrome, Brave,
@@ -141,15 +153,15 @@ export function detectBrowsers(configuredPath?: string): BrowserDetectionResult 
   }
 
   const env = process.env.CHROME_PATH?.trim()
-  if (env && existsSync(env)) add({ name: 'Custom', path: env, source: 'env' })
+  if (env && launchable(env)) add({ name: 'Custom', path: env, source: 'env' })
 
   const configured = configuredPath?.trim()
-  if (configured && existsSync(configured)) {
+  if (configured && launchable(configured)) {
     add({ name: 'Custom', path: configured, source: 'settings' })
   }
 
   for (const candidate of autoCandidates()) {
-    const path = candidate.paths.find((item) => existsSync(item))
+    const path = candidate.paths.find(launchable)
     if (path) add({ name: candidate.name, path, source: 'auto' })
   }
 
