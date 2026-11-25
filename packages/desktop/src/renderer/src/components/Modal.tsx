@@ -22,7 +22,12 @@ export function Modal({ title, subtitle, size = 'md', onClose, children, footer 
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key !== 'Escape') return
+      // Help may be stacked over an edit dialog: only the top-most overlay closes,
+      // so the source modal keeps its unsaved state.
+      const overlays = document.querySelectorAll('.overlay')
+      if (dialog.current?.parentElement !== overlays[overlays.length - 1]) return
+      onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

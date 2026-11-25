@@ -1438,10 +1438,7 @@ export default function App() {
         <AccountSettingsModal
           account={editAccount}
           onClose={() => setEditAccount(null)}
-          onOpenHelp={(tab) => {
-            setEditAccount(null)
-            openHelp(tab)
-          }}
+          onOpenHelp={openHelp}
           onSaved={(next) => {
             setEditAccount(null)
             const list = accountsRef.current.map((a) => (a.id === next.id ? next : a))
@@ -1485,10 +1482,7 @@ export default function App() {
           defaultJitter={currentAccount?.defaults?.bulkJitter}
           defaultWindow={currentAccount?.defaults?.bulkWindow}
           onClose={() => setBulkOpen(false)}
-          onOpenHelp={(tab) => {
-            setBulkOpen(false)
-            openHelp(tab)
-          }}
+          onOpenHelp={openHelp}
           onApply={applyBulk}
         />
       ) : null}
@@ -1556,22 +1550,6 @@ export default function App() {
         />
       ) : null}
 
-      {helpOpen ? (
-        <HelpModal
-          initialTab={helpTab}
-          onClose={() => setHelpOpen(false)}
-          onOpenSettings={() => {
-            setHelpOpen(false)
-            setSettingsOpen(true)
-          }}
-          onOpenDataFolder={() => void window.api.system.openDataDir()}
-          onRunWizard={() => {
-            setHelpOpen(false)
-            setWizardOpen(true)
-          }}
-        />
-      ) : null}
-
       {settingsOpen ? (
         <SettingsModal
           settings={settings}
@@ -1586,6 +1564,23 @@ export default function App() {
             setHeaded(!next.headless)
             addLog('Settings saved')
             pushToast('Settings saved', 'ok')
+          }}
+        />
+      ) : null}
+
+      {/* last in the tree so it stacks above the edit dialog that opened it */}
+      {helpOpen ? (
+        <HelpModal
+          initialTab={helpTab}
+          onClose={() => setHelpOpen(false)}
+          onOpenSettings={() => {
+            setHelpOpen(false)
+            setSettingsOpen(true)
+          }}
+          onOpenDataFolder={() => void window.api.system.openDataDir()}
+          onRunWizard={() => {
+            setHelpOpen(false)
+            setWizardOpen(true)
           }}
         />
       ) : null}

@@ -143,23 +143,22 @@ export function AccountSettingsModal({ account, onClose, onSaved, onOpenHelp }: 
       </div>
 
       <div className="field">
-        <label className="field-label" htmlFor="acc-folder">
-          Linked source folder
+        <div className="field-label-row">
+          <label className="field-label" htmlFor="acc-folder">
+            Linked source folder
+          </label>
           {onOpenHelp ? (
             <button
               type="button"
               className="help-q"
               title="Help: linked source folder"
               aria-label="Help: linked source folder"
-              onClick={(e) => {
-                e.preventDefault()
-                onOpenHelp('scheduling')
-              }}
+              onClick={() => onOpenHelp('scheduling')}
             >
               ?
             </button>
           ) : null}
-        </label>
+        </div>
         <div className="field-row">
           <input
             id="acc-folder"
@@ -223,23 +222,22 @@ export function AccountSettingsModal({ account, onClose, onSaved, onOpenHelp }: 
       </div>
 
       <div className="field">
-        <label className="field-label" htmlFor="acc-horizon">
-          Schedule horizon
+        <div className="field-label-row">
+          <label className="field-label" htmlFor="acc-horizon">
+            Schedule horizon
+          </label>
           {onOpenHelp ? (
             <button
               type="button"
               className="help-q"
               title="Help: 10 vs 30 days"
               aria-label="Help: schedule horizon"
-              onClick={(e) => {
-                e.preventDefault()
-                onOpenHelp('scheduling')
-              }}
+              onClick={() => onOpenHelp('scheduling')}
             >
               ?
             </button>
           ) : null}
-        </label>
+        </div>
         <select
           id="acc-horizon"
           value={horizon}

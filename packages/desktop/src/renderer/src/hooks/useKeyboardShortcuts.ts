@@ -11,6 +11,8 @@ export interface KeyboardShortcutsOptions {
 
 export interface ShortcutEvent {
   key: string
+  /** Physical key, so `/` still matches when a layout remaps the character. */
+  code?: string
   metaKey?: boolean
   ctrlKey?: boolean
   altKey?: boolean
@@ -24,7 +26,7 @@ export function matchShortcut(event: ShortcutEvent, binding: string): boolean {
   if (event.altKey) return false
   if (parts.includes('mod') !== Boolean(event.metaKey || event.ctrlKey)) return false
   if (parts.includes('shift') !== Boolean(event.shiftKey)) return false
-  return event.key.toLowerCase() === key
+  return event.key.toLowerCase() === key || (key === '/' && event.code === 'Slash')
 }
 
 export function isTypingTarget(el: HTMLElement | null): boolean {

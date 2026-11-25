@@ -13,7 +13,7 @@ describe('matchShortcut', () => {
     expect(matchShortcut(press('0', { ctrlKey: true }), 'mod+0')).toBe(true)
   })
 
-  it('requires a modifier', () => {
+  it('rejects an unmodified press for a mod binding and any Alt press', () => {
     expect(matchShortcut(press(','), 'mod+,')).toBe(false)
     expect(matchShortcut(press(',', { altKey: true, metaKey: true }), 'mod+,')).toBe(false)
   })
@@ -39,6 +39,12 @@ describe('matchShortcut', () => {
     expect(matchShortcut(press('F1', { metaKey: true }), 'f1')).toBe(false)
     expect(matchShortcut(press('F1', { ctrlKey: true }), 'f1')).toBe(false)
     expect(matchShortcut(press('F1', { altKey: true }), 'f1')).toBe(false)
+  })
+
+  it('falls back to the Slash code for the / binding', () => {
+    expect(matchShortcut({ key: 'Divide', code: 'Slash', metaKey: true }, 'mod+/')).toBe(true)
+    expect(matchShortcut({ key: 'Divide', code: 'NumpadDivide', metaKey: true }, 'mod+/')).toBe(false)
+    expect(matchShortcut({ key: 'Divide', code: 'Slash' }, 'mod+/')).toBe(false)
   })
 })
 
