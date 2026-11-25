@@ -25,6 +25,10 @@ typing in a field and while a dialog has focus.
 | `Cmd/Ctrl` + `Enter` | Open the Run confirmation (when runnable rows exist) |
 | `Esc` | Close the open dialog |
 
+`O`, `Shift+O`, `B` and `Enter` need an account open in the workspace; on the
+All Accounts overview they do nothing. The same table, plus search and system
+info, is in the Help Center (`F1`).
+
 ### Schedule syntax
 
 Used by **Bulk Schedule** (desktop) and `--start` / `--every` / `--jitter` /
@@ -125,8 +129,8 @@ or the configured path is wrong.
 **Likely cause:** TikTok invalidated the session, the account was used elsewhere,
 or TikTok is challenging this network.
 
-1. Desktop: click **Sign In** on the account (header, sidebar, or the
-   signed-out banner) and finish in the browser window — QR, 2FA and captcha
+1. Desktop: click **Sign In** on the account (sidebar, or the signed-out
+   banner under the tabs) and finish in the browser window — QR, 2FA and captcha
    all work there.
 2. CLI: `tiktok-up login --account <id>`.
 3. Prefer cookies? **Cookies → Import Chrome Cookies**, paste a fresh
@@ -184,8 +188,8 @@ is unreadable, or processing exceeded the timeout.
 3. If `doctor` reports `selectors … missing`, TikTok's markup changed. All
    selectors and waits live in `packages/core/src/selectors.ts` — that is the one
    file to update (`npm run build:cli` afterwards).
-4. If the error mentions signing in, captcha or a login redirect, see the
-   session entry above.
+4. If the error mentions signing in, captcha or a login redirect, use **Retry
+   with browser visible** on the row — it opens the sign-in window, then retries.
 5. Confirm the file still exists and is not 0 bytes — a missing drive fails the
    row immediately with *Video file not found on disk*.
 6. Processing has a hard timeout (about 3 minutes). Very large files or a slow
@@ -321,5 +325,5 @@ TIKTOK_UPLOADER_HOME=/tmp/tt-fresh npm run dev:desktop
 **Something is broken and I do not know where to start.**
 
 Run `tiktok-up doctor --account <id>` first — it checks the data directory,
-browser, session and upload selectors in one pass. Then open **Help** in the app
+browser, session and upload selectors in one pass. Then open the **Help Center**
 (`F1` or `Cmd/Ctrl+/`), which has the same content offline.

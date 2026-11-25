@@ -58,9 +58,9 @@ profile per account. You never copy a session between them.
 6. Chromium (last resort).
 
 Chrome wins even when Brave is also installed, so installing Brave never
-silently changes which browser the app drives. If none is found, the app shows
-a **No browser found** dialog with **Choose browser…** (opens Settings) and
-**Get Chrome**.
+silently changes which browser the app drives. If none is found when a run
+starts, the app shows a **No browser found** dialog with **Choose browser…**
+(opens Settings) and **Get Chrome**.
 
 **One account = one browser profile.** Each account has its own cookies,
 local storage and queue under `profiles/<accountId>/`. This is why two accounts
@@ -141,20 +141,21 @@ you run a command; `tiktok-up init` walks you through the same setup.
 
 ### Desktop: the 4-step Setup Wizard
 
-The wizard appears automatically when no accounts exist. It is skippable at any
-step, and you can re-open it later from **Help → Setup Wizard** or
-**Settings → Re-run Setup Wizard**.
+The wizard opens automatically when there are no accounts and it has not been
+completed or skipped before. It is skippable at any step, and you can re-open it
+later from **Help → Setup Wizard** or **Settings → Re-run Setup Wizard**.
 
 | Step | What you do |
 |---|---|
-| **1. Browser** | The wizard shows the browser it detected and its path. If nothing is found, use **Get Chrome**, **Browse…** to pick a binary, or **Re-check** after installing one. Pick System / Light / Dark here too. |
-| **2. Account** | Name the account (for example `Brand Main`). Optionally pick a color accent and link a source folder — the folder the app will scan for new videos. |
-| **3. Sign in** | Two cards: **Sign In with Browser** (recommended — a real TikTok window opens; finish there, including QR, 2FA or a captcha) or **Import Chrome Cookies** (paste a `sessionid`, JSON, or Netscape `.txt`). **Skip for now** lets you stage videos before connecting. |
-| **4. Defaults** | Schedule horizon (`10 days — Standard` or `30 days — TikTok Studio`), default visibility, default AI-generated label, and upload mode (`Headless in background` or `Show browser`). Finish with **Add First Videos**, **Add Folder**, or **Go to Workspace**. |
+| **1. Browser** | The wizard shows the browser it detected (**Detected: Chrome**) and its path. If nothing is found, use **Get Chrome**, **Browse…** to pick a binary, or **Re-check** after installing one; a failed check offers **Re-check** too. Pick System / Light / Dark under **Appearance**. |
+| **2. Account** | Name the account (for example `Brand Main`). Optionally pick a **Color accent (optional)** and a **Linked source folder (optional)** — the folder the app will scan for new videos. |
+| **3. Sign In** | Two cards: **Sign In with Browser** (badged *Recommended* — a real TikTok window opens; finish there, including QR, 2FA or a captcha) or **Import Chrome Cookies** → **Import Cookies** (paste a `sessionid`, JSON, or Netscape `.txt`). **Skip for now** moves on so you can stage videos first. |
+| **4. Defaults** | **Schedule horizon** (`10 days — Standard` or `30 days — TikTok Studio`), **Default visibility**, **Default AI-generated label**, and **Upload mode** (the *Headless in background* toggle; off means show the browser while uploading). Finish with **Add First Videos**, **Add Folder**, or **Go to Workspace**. |
 
-Closing the wizard with `Esc` or **Skip setup** counts as done — it will not
-nag on every launch. Existing users upgrading from an older version never see
-it automatically.
+Closing the wizard with `Esc`, **×** or **Skip setup** counts as done — it will
+not nag on every launch, and a toast points you at **Settings → Re-run Setup
+Wizard**. Re-running it edits the current account instead of creating a second
+one. Existing users upgrading from an older version never see it automatically.
 
 ### CLI: `tiktok-up init`
 
@@ -168,7 +169,8 @@ It prints:
 
 - the data directory and whether it is writable,
 - the browser it detected (or how to set `CHROME_PATH`),
-- prompts for an account id `[main]` and label `[Main]`,
+- prompts for an account id (defaulting to `settings.defaultAccount`, initially
+  `main`) and a label `[Main]`,
 - prompts for the horizon `10` or `30` and AI label `y`/`n`,
 - offers to sign in now (`Y/n`),
 - finishes with a ready-to-run example.
@@ -181,6 +183,26 @@ tiktok-up accounts add main
 tiktok-up login --account main
 tiktok-up upload ./clips --dry-run
 ```
+
+### In-app Help Center
+
+The same key answers are inside the app, offline:
+
+- **Help** at the bottom of the sidebar, `F1`, or `Cmd/Ctrl+/`.
+- Native menu: **Help → Quick Help & Shortcuts** (`F1`), **Setup Wizard**,
+  **Settings…**, **Open Data Folder**, **User Guide (GitHub)**.
+
+The dialog has a search box and four tabs: **Quick Start**, **Scheduling &
+Rules**, **Troubleshooting**, and **Shortcuts & System Info**. Search filters
+every tab at once, so typing `captcha`, `jitter` or `locked` jumps straight to
+the matching card.
+
+**Shortcuts & System Info** also shows the app version, OS, detected browser and
+data directory, with **Open Folder**, **Copy Path**, **Copy Diagnostics** (all
+of the above as text, for a bug report) and **User Guide on GitHub**. Cards in
+**Troubleshooting** carry an action button where one helps — **Open Settings**,
+**Open Data Folder**, or **Run Setup Wizard**. Small **?** buttons next to the
+schedule and account fields open the matching tab directly.
 
 ---
 
@@ -224,8 +246,8 @@ this computer. It cannot be undone, and the app asks first.
 
 ### Method A — Sign In (recommended)
 
-Select the account and click **Sign In** (sidebar, workspace header, or the
-signed-out banner).
+Select the account and click **Sign In** (sidebar, or the signed-out banner under
+the workspace tabs).
 
 A visible browser window opens on TikTok's login page. Sign in however you
 normally do — password, QR from your phone, 2FA. The app polls for the session
@@ -279,6 +301,17 @@ tiktok-up cookies import sessionid.txt --account main
 tiktok-up cookies export /tmp/main-cookies.txt --account main
 ```
 
+### When the session drops
+
+If the open account is signed out, a dismissible banner appears below the
+workspace tabs: *"This account isn't signed in to TikTok yet."* with **Sign In**
+and **Import Chrome Cookies**.
+
+The account chip in the workspace header (*Signed in* / *Not signed in*) is also
+a button — click it to **re-check the session** right away. The app otherwise
+reuses a check made in the last five minutes, so this is the way to confirm a
+login you just completed elsewhere.
+
 ### Linked source folders
 
 A linked folder turns "find the new videos" into one click.
@@ -292,6 +325,25 @@ A linked folder turns "find the new videos" into one click.
 The **Subfolders** pill in the queue toolbar toggles the same setting for the
 current account; if the account has no explicit value it edits the global
 default.
+
+### Global Settings
+
+Sidebar **Settings** (or `Cmd/Ctrl+,`, or **Help → Settings…**) holds defaults
+that apply to every account. Some can be overridden per account in **Account
+Settings**.
+
+- **Appearance** — System / Light / Dark.
+- **Run headless** — the default upload mode.
+- **Browser path** — empty means auto-detect. **Browse…** picks a binary and the
+  line underneath reports **Detected: Chrome**, or **No browser detected**. A
+  path that cannot be launched also shows **Configured browser not found:
+  <path>**.
+- **Data folder** — **Open Data Folder** opens the data directory
+  (`settings.json`, `accounts.json`, and the `profiles/` tree with each queue,
+  screenshots and cached covers) in Finder/Explorer.
+- **Schedule horizon**, **Include subfolders by default**, **Max parallel
+  accounts** (1–4), **Default visibility**, **Default AI label**.
+- **Setup** — **Re-run Setup Wizard**.
 
 ---
 
@@ -397,8 +449,8 @@ A row that breaks a rule shows a badge: *Must be at least 20 min ahead*,
 
 ### Bulk Schedule
 
-Open **Bulk Schedule** from the queue toolbar (or `Cmd/Ctrl+B`). It has four
-fields and a live preview:
+Open **Bulk Schedule** from the queue toolbar (or `Cmd/Ctrl+B` when there are
+schedulable rows). It has four fields and a live preview:
 
 | Field | Format | Example | Meaning |
 |---|---|---|---|
@@ -443,10 +495,11 @@ past. The app flags them with the red *Must be at least 20 min ahead* badge and
 shows a warning bar above the queue and in the Run confirmation.
 
 Click **Fix Invalid Schedules**. Starting at **now + 30 minutes**, rounded to
-the 5-minute grid, each invalid row gets a fresh slot one interval apart (the
-account's default `every`, or `12h`). Rows with a valid schedule are left
-untouched. You can also fix them by hand: clear the schedule to post now, or
-pick a new time.
+the 5-minute grid, each invalid pending/failed row gets a fresh slot one interval
+apart (the account's default `every`, or `12h`). Rows with a valid schedule are
+left untouched, and finished rows are never moved. If the horizon is too short
+to fit them all, the rest keep their warning badge and a toast tells you. You
+can also fix rows by hand: clear the schedule to post now, or pick a new time.
 
 ---
 
@@ -476,8 +529,9 @@ in-flight video finishes before the batch ends; remaining pending rows become
   `profiles/<accountId>/failures/`, and the row links to it (click to reveal in
   Finder/Explorer). Only the 30 most recent screenshots are kept.
 - **Retry Failed** resets failed rows to Pending and re-opens the Run dialog.
-  Rows that need you (captcha, expired login) offer **Retry with browser
-  visible**.
+  A row that failed on a captcha, login redirect or expired session shows
+  **Retry with browser visible**: it opens the sign-in window first, then
+  retries that row.
 - A run that lost the browser relaunches once automatically.
 
 Failures caused by a signed-out session raise a toast and stop the batch;
@@ -549,6 +603,10 @@ and the profile lock (it will not run while an upload owns the account).
 tiktok-up --help
 tiktok-up <command> --help
 ```
+
+The root help ends with copy-pasteable examples (`init`, `login`,
+`upload --dry-run`, a scheduled upload, `cookies import --verify`, `doctor`),
+and `login`, `upload`, `cookies`, `queue` and `doctor` each add their own.
 
 | Command | What it does |
 |---|---|
