@@ -95,7 +95,7 @@ export type QueueEvent =
   | { type: 'job-stage'; accountId?: string; jobId: string; stage: string }
   | { type: 'log'; accountId?: string; jobId?: string; message: string }
   | { type: 'auth-required'; accountId?: string; message: string }
-  | { type: 'queue-done'; accountId?: string; done: number; failed: number; skipped: number }
+  | { type: 'queue-done'; accountId?: string; done: number; failed: number; skipped: number; cancelled?: boolean }
 
 /** Desktop-only: core could not find a Chromium, so the UI offers to install one. */
 export type BrowserMissingEvent = { type: 'browser-missing'; accountId?: string }

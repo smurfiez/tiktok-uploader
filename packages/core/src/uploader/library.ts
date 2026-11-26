@@ -60,29 +60,24 @@ export function saveLibrary(accountId: string, library: AccountLibrary): void {
   renameSync(temporary, file)
 }
 
-const COVER_LIMIT = 200
-
 /**
- * Best-effort: drop covers no longer referenced by the library, then cap the
- * directory at COVER_LIMIT keeping the newest files. Housekeeping must never
- * fail a sync.
+ * Best-effort: drop covers the library no longer references. Housekeeping must
+ * never fail a sync.
+ *
+ * There is no size cap: "Load more" can grow a library past it, and deleting a
+ * referenced cover just means re-downloading it on the next sync.
  */
 export function pruneCovers(covers: string, keep: Set<string>): void {
   try {
-    const files = readdirSync(covers)
-      .filter((name) => name.endsWith('.jpg'))
-      .map((name) => ({ name, mtime: statSync(join(covers, name)).mtimeMs }))
-      .sort((a, b) => b.mtime - a.mtime)
-
-    files.forEach((file, index) => {
-      const id = file.name.slice(0, -'.jpg'.length)
-      if (index < COVER_LIMIT && keep.has(id)) return
+    for (const name of readdirSync(covers)) {
+      if (!name.endsWith('.jpg')) continue
+      if (keep.has(name.slice(0, -'.jpg'.length))) continue
       try {
-        unlinkSync(join(covers, file.name))
+        unlinkSync(join(covers, name))
       } catch {
         // already gone
       }
-    })
+    }
   } catch {
     // no covers dir yet, or unreadable: nothing to prune
   }

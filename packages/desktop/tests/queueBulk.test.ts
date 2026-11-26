@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Job } from '@tiktok-uploader/core'
-import { HARD_LIMIT, appendHashtags, shiftInvalidSchedules } from '../src/renderer/src/utils'
+import { HARD_LIMIT, appendHashtags, bulkInterval, detectCookieFormat, shiftInvalidSchedules } from '../src/renderer/src/utils'
 
 function job(id: string, schedule: string | null): Job {
   return {
@@ -107,6 +107,29 @@ describe('shiftInvalidSchedules', () => {
     )
     const spacing = new Date(rows[1].schedule!).getTime() - new Date(rows[0].schedule!).getTime()
     expect(spacing).toBe(12 * 60 * 60 * 1000)
+  })
+})
+
+describe('bulkInterval', () => {
+  it('accepts fractional durations like core', () => {
+    expect(bulkInterval('1.5h')).toBe(1.5 * 60 * 60 * 1000)
+    expect(bulkInterval('0.5h')).toBe(30 * 60 * 1000)
+  })
+
+  it('still falls back to 12h for nonsense', () => {
+    expect(bulkInterval('nonsense')).toBe(12 * 60 * 60 * 1000)
+  })
+})
+
+describe('detectCookieFormat', () => {
+  it('treats a single JSON object and a cookies export as JSON', () => {
+    expect(detectCookieFormat('{"name":"sessionid","value":"abc"}')).toBe('JSON cookies')
+    expect(detectCookieFormat('{ "cookies": [] }')).toBe('JSON cookies')
+  })
+
+  it('keeps recognizing JSON arrays and other formats', () => {
+    expect(detectCookieFormat('[{"name":"sessionid"}]')).toBe('JSON cookies')
+    expect(detectCookieFormat('sessionid=abc; tt_chain=x')).toBe('Cookie header')
   })
 })
 

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { detectBrowsers } from '../src/uploader/browser'
+import { detectBrowsers, launchCandidates } from '../src/uploader/browser'
 
 let home: string
 let previousChrome: string | undefined
@@ -60,5 +60,36 @@ describe('detectBrowsers', () => {
 
     expect(result.selected === null || result.selected.source === 'auto').toBe(true)
     expect(result.found.some((browser) => browser.source === 'env')).toBe(false)
+  })
+})
+
+describe('launchCandidates', () => {
+  const chrome = { name: 'Chrome', path: '/browsers/chrome', source: 'auto' } as const
+  const brave = { name: 'Brave', path: '/browsers/brave', source: 'auto' } as const
+
+  it('launches the detected browsers in detection order', () => {
+    expect(launchCandidates(undefined, [chrome, brave])).toEqual([
+      { executablePath: chrome.path },
+      { executablePath: brave.path }
+    ])
+  })
+
+  it('tries only an explicit path, even when detection found others', () => {
+    expect(launchCandidates('/explicit/chrome', [chrome, brave])).toEqual([
+      { executablePath: '/explicit/chrome' }
+    ])
+  })
+
+  it('falls back to the known channels only when detection found nothing', () => {
+    expect(launchCandidates(undefined, [])).toEqual([{ channel: 'chrome' }, { channel: 'msedge' }])
+  })
+
+  it('follows detection precedence, so the UI cannot report a browser launch skips', () => {
+    const env = executable('env-chrome')
+    process.env.CHROME_PATH = env
+
+    const result = detectBrowsers()
+
+    expect(launchCandidates(undefined, result.found)[0]).toEqual({ executablePath: env })
   })
 })

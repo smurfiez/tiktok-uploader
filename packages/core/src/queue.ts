@@ -313,7 +313,9 @@ export async function runQueue(options: RunQueueOptions): Promise<RunQueueResult
 function preflightVideo(videoPath: string): string | undefined {
   if (!existsSync(videoPath)) return `Video file not found on disk: ${videoPath}`
   try {
-    return statSync(videoPath).size > 0 ? undefined : `Video file is empty: ${videoPath}`
+    const stat = statSync(videoPath)
+    if (!stat.isFile()) return `Video path is not a file: ${videoPath}`
+    return stat.size > 0 ? undefined : `Video file is empty: ${videoPath}`
   } catch {
     return `Video file not found on disk: ${videoPath}`
   }

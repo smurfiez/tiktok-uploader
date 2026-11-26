@@ -13,10 +13,11 @@ vi.mock('../src/uploader/auth', () => ({
   ensureAuthenticated: async () => {}
 }))
 vi.mock('../src/uploader/upload', () => ({
-  uploadVideo: async () => {}
+  uploadVideo: vi.fn(async () => {})
 }))
 
 import { createJob, loadQueue, runQueue, saveQueue } from '../src/queue'
+import { uploadVideo } from '../src/uploader/upload'
 
 let home: string
 let previousHome: string | undefined
@@ -25,6 +26,7 @@ beforeEach(() => {
   previousHome = process.env.TIKTOK_UPLOADER_HOME
   home = mkdtempSync(join(tmpdir(), 'tiktok-queue-only-'))
   process.env.TIKTOK_UPLOADER_HOME = home
+  vi.mocked(uploadVideo).mockClear()
 })
 
 afterEach(() => {
@@ -52,6 +54,27 @@ describe('runQueue onlyJobIds', () => {
     expect(first.status).toBe('skipped')
     expect(second.status).toBe('pending')
     // the stop sweep must not turn the row the run never touched into "skipped"
+    expect(loadQueue('main')).toEqual([first, second])
+  })
+
+  it('a normal completion uploads only the selected row and leaves the other pending', async () => {
+    const first = createJob({ videoPath: join(home, 'first.mp4') })
+    const second = createJob({ videoPath: join(home, 'second.mp4') })
+    writeFileSync(first.videoPath, 'video')
+    writeFileSync(second.videoPath, 'video')
+    saveQueue('main', [first, second])
+
+    const result = await runQueue({
+      accountId: 'main',
+      jobs: [first, second],
+      onlyJobIds: [first.id]
+    })
+
+    expect(result).toMatchObject({ done: 1, failed: 0, skipped: 0 })
+    expect(vi.mocked(uploadVideo)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(uploadVideo).mock.calls[0]?.[1]).toMatchObject({ videoPath: first.videoPath })
+    expect(first.status).toBe('done')
+    expect(second.status).toBe('pending')
     expect(loadQueue('main')).toEqual([first, second])
   })
 })

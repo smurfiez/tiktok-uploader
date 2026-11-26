@@ -123,7 +123,13 @@ export function OnboardingWizard({
       const patch = { label: name, color, sourceFolder: folder.trim() || null }
       // Remember the account as soon as it exists, so a failed update retries it
       // instead of creating a second one.
-      const created = account ?? (await window.api.accounts.add({ label: name }))
+      let created = account
+      if (!created) {
+        created = await window.api.accounts.add({ label: name })
+        // The CLI and the app both follow `defaultAccount`: point it at the
+        // account the user just made. A re-run keeps the existing selection.
+        onSettings(await window.api.settings.set({ defaultAccount: created.id }))
+      }
       setAccount(created)
       const next = await window.api.accounts.update({ id: created.id, patch })
       setAccount(next)

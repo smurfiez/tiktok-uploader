@@ -5,7 +5,7 @@
  * itself, and the UA/TLS fingerprint matches the real binary.
  */
 
-import { accessSync, constants, existsSync, statSync } from 'node:fs'
+import { accessSync, constants, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { chromium, type BrowserContext, type Page } from 'playwright-core'
@@ -23,7 +23,7 @@ export class BrowserNotFoundError extends Error {
 export interface LaunchContextOptions {
   userDataDir: string
   headless: boolean
-  /** Explicit binary; falls back to CHROME_PATH, Chrome, Brave, Edge */
+  /** Explicit binary; falls back to CHROME_PATH, then detected browsers */
   browserPath?: string
   /** Drive Electron's Chromium over CDP instead of launching a browser */
   electron?: boolean
@@ -168,17 +168,26 @@ export function detectBrowsers(configuredPath?: string): BrowserDetectionResult 
   return { selected: found[0] ?? null, found }
 }
 
-function braveBinary(): string | undefined {
-  const candidates =
-    process.platform === 'darwin'
-      ? ['/Applications/Brave Browser.app/Contents/MacOS/Brave Browser']
-      : process.platform === 'win32'
-        ? [
-            join(process.env.PROGRAMFILES ?? 'C:\\Program Files', 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe')
-          ]
-        : ['/usr/bin/brave-browser', '/usr/bin/brave', '/snap/bin/brave']
+export interface LaunchCandidate {
+  executablePath?: string
+  channel?: 'chrome' | 'msedge'
+}
 
-  return candidates.find((candidate) => existsSync(candidate))
+/**
+ * What `launchContext` tries, in order. Detection is the source of truth: the UI
+ * reports what it found, so launch must try exactly those binaries (Chromium and
+ * per-user Brave included). An explicit path is the only candidate, so a broken
+ * one fails loudly instead of silently starting another browser.
+ */
+export function launchCandidates(
+  explicit?: string,
+  detected: readonly DetectedBrowser[] = []
+): LaunchCandidate[] {
+  const path = explicit?.trim()
+  if (path) return [{ executablePath: path }]
+  if (detected.length) return detected.map((browser) => ({ executablePath: browser.path }))
+  // Nothing detected: let Playwright resolve the channels it knows itself.
+  return [{ channel: 'chrome' }, { channel: 'msedge' }]
 }
 
 export async function launchContext(options: LaunchContextOptions): Promise<LaunchedContext> {
@@ -189,17 +198,7 @@ export async function launchContext(options: LaunchContextOptions): Promise<Laun
   }
 
   const explicit = process.env.CHROME_PATH?.trim() || options.browserPath?.trim()
-  const brave = explicit ? undefined : braveBinary()
-
-  const candidates: Array<{ executablePath?: string; channel?: 'chrome' | 'msedge' }> = []
-  if (explicit) candidates.push({ executablePath: explicit })
-  else {
-    // Chrome first: Brave being installed must not silently override the
-    // browser the user expects (settings / CHROME_PATH still win above).
-    candidates.push({ channel: 'chrome' })
-    if (brave) candidates.push({ executablePath: brave })
-    candidates.push({ channel: 'msedge' })
-  }
+  const candidates = launchCandidates(explicit, explicit ? [] : detectBrowsers().found)
 
   const errors: string[] = []
   for (const candidate of candidates) {

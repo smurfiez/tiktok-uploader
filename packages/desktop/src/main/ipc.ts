@@ -553,7 +553,7 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
         !jobs.some(isRunnable)
       ) {
         // dropped before starting: only this clears the renderer's queued badge
-        send(next.contents, next.accountId, { type: 'queue-done', done: 0, failed: 0, skipped: 0 })
+        send(next.contents, next.accountId, { type: 'queue-done', done: 0, failed: 0, skipped: 0, cancelled: true })
         continue
       }
       startRun(next.contents, next.accountId, jobs, next.headed)
@@ -620,7 +620,7 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
     run?.stop()
     // a queued account never ran, so nothing else tells the renderer to refresh its badges
     if (queued && !run) {
-      send(event.sender, accountId, { type: 'queue-done', done: 0, failed: 0, skipped: 0 })
+      send(event.sender, accountId, { type: 'queue-done', done: 0, failed: 0, skipped: 0, cancelled: true })
     }
     return { stopped: queued || Boolean(run) }
   })

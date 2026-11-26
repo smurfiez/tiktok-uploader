@@ -115,6 +115,8 @@ export default function App() {
 
   useEffect(() => {
     accountIdRef.current = accountId
+    // The dismissal belongs to the account the user saw, not to the app.
+    setSignedOutDismissed(false)
   }, [accountId])
 
   useEffect(() => {
@@ -380,9 +382,11 @@ export default function App() {
           if (!wizardOpen) setBrowserHelp(true)
           break
         case 'queue-done': {
-          addLog(
-            `${prefix}queue finished — ${event.done} done, ${event.failed} failed, ${event.skipped} skipped`
-          )
+          if (!event.cancelled) {
+            addLog(
+              `${prefix}queue finished — ${event.done} done, ${event.failed} failed, ${event.skipped} skipped`
+            )
+          }
           setRunningAccounts((prev) => {
             const next = new Set(prev)
             next.delete(targetId)
@@ -393,10 +397,12 @@ export default function App() {
             next.delete(targetId)
             return next
           })
-          pushToast(
-            `${labelOf(targetId)}: queue finished (${event.done} done, ${event.failed} failed)`,
-            event.failed ? 'error' : 'ok'
-          )
+          if (!event.cancelled) {
+            pushToast(
+              `${labelOf(targetId)}: queue finished (${event.done} done, ${event.failed} failed)`,
+              event.failed ? 'error' : 'ok'
+            )
+          }
           refreshSoon()
           break
         }
@@ -1092,6 +1098,7 @@ export default function App() {
       settingsOpen ||
       wizardOpen ||
       helpOpen ||
+      browserHelp ||
       copyJobs
   )
 
@@ -1105,6 +1112,10 @@ export default function App() {
       }
       if (modalOpen && !helpOpen) return
       setHelpOpen(false)
+      // A full modal left open behind Help would stack on the incoming one.
+      setEditAccount(null)
+      setCopyJobs(null)
+      setBulkOpen(false)
       if (action === 'open-wizard') setWizardOpen(true)
       else setSettingsOpen(true)
     })

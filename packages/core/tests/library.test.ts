@@ -296,16 +296,19 @@ describe('pruneCovers', () => {
     expect(readdirSync(dir)).toEqual(['1.jpg'])
   })
 
-  it('caps the directory at 200 covers, dropping the oldest', () => {
+  it('keeps referenced covers past the old 200 cap instead of re-downloading them', () => {
     for (let index = 0; index < 205; index++) write(`${index}.jpg`, 1000 + index)
 
     pruneCovers(dir, new Set(Array.from({ length: 205 }, (_, index) => String(index))))
 
-    const remaining = readdirSync(dir)
-    expect(remaining).toHaveLength(200)
-    expect(remaining).not.toContain('0.jpg')
-    expect(remaining).not.toContain('4.jpg')
-    expect(remaining).toContain('5.jpg')
-    expect(remaining).toContain('204.jpg')
+    expect(readdirSync(dir)).toHaveLength(205)
+  })
+
+  it('still drops unreferenced covers past the old cap', () => {
+    for (let index = 0; index < 205; index++) write(`${index}.jpg`, 1000 + index)
+
+    pruneCovers(dir, new Set(['204']))
+
+    expect(readdirSync(dir)).toEqual(['204.jpg'])
   })
 })

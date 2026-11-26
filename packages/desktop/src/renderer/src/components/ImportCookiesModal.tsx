@@ -173,7 +173,7 @@ export function ImportCookiesModal({ account, onClose, onImported }: ImportCooki
         rows={6}
         value={raw}
         spellCheck={false}
-        placeholder="sessionid, Cookie: header, JSON array, or Netscape .txt"
+        placeholder="sessionid, Cookie: header, JSON export, or Netscape .txt"
         onChange={(e) => setRaw(e.target.value)}
       />
       <p className="hint">Stored locally on your computer with private permissions (0600).</p>

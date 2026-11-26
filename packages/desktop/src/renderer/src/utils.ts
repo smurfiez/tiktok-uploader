@@ -150,7 +150,8 @@ export function validateRowSchedule(
 const DEFAULT_BULK_EVERY = '12h'
 const GRID_MINUTES = 5
 const FIX_LEAD_MINUTES = 30
-const DURATION = /^(\d+)\s*(s|m|h|d)$/i
+// Same shapes core's parseDuration accepts, so a repaired schedule matches the CLI.
+const DURATION = /^(\d+(?:\.\d+)?)\s*(s|m|h|d)$/i
 const UNIT_MS = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 }
 
 function roundUpToGrid(date: Date): Date {
@@ -218,7 +219,7 @@ export function appendHashtags(caption: string, input: string): string {
 export function detectCookieFormat(raw: string): string | null {
   const trimmed = raw.trim()
   if (!trimmed) return null
-  if (trimmed.startsWith('[')) return 'JSON cookies'
+  if (trimmed.startsWith('[') || trimmed.startsWith('{')) return 'JSON cookies'
   if (trimmed.split(/\r?\n/).some((line) => line.split('\t').length >= 7)) return 'Netscape cookies.txt'
   if (trimmed.includes('=')) return 'Cookie header'
   if (!/\s/.test(trimmed) && trimmed.length >= 8) return 'sessionid token'
