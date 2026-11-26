@@ -327,8 +327,12 @@ async function setAiLabel(page: Page, aiLabel: boolean, report: Reporter): Promi
 
     await toggle.click()
     if (aiLabel) {
-      // turning the label on asks for confirmation first
-      await page.locator(SELECTORS.aiLabelConfirm).first().click()
+      // newer forms enable the label immediately; older ones ask to confirm
+      await page
+        .locator(SELECTORS.aiLabelConfirm)
+        .first()
+        .click({ timeout: 2_500 })
+        .catch(() => {})
     }
 
     for (let attempt = 0; attempt < 10; attempt++) {
@@ -521,6 +525,10 @@ async function saveDraft(page: Page, report: Reporter): Promise<void> {
 
   await draft.scrollIntoViewIfNeeded()
   await draft.click()
+
+  // a still-running copyright check asks before it is abandoned
+  const confirm = page.locator(SELECTORS.saveDraftConfirm).first()
+  if (await waitVisible(confirm, 2_500)) await confirm.click()
 
   // the upload form closes once the draft is saved
   await draft.waitFor({ state: 'detached', timeout: TIMING.explicitWait })

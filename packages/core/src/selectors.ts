@@ -69,6 +69,7 @@ export const SELECTORS = {
     "//div[@data-e2e='aigc_container']//div[contains(@class, 'Switch__content')]",
   aiLabelConfirm: "//div[@role='dialog']//button[.='Turn on']",
   postNow: "//button[.//div[text()='Post now']]",
+  saveDraftConfirm: "//div[@role='dialog']//button[.='Save anyway']",
   postConfirmation:
     "//div[contains(text(), 'Your video has been uploaded') or contains(text(), '视频已发布') or contains(text(), 'Video published')]",
 
