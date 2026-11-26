@@ -55,8 +55,13 @@
 - Cover pruning deletes only unreferenced covers (no 200-file cap), so a library loaded past 200 does not re-download every sync.
 - Parked: if `settings.set` fails immediately after account creation in the wizard, a retry can create a duplicate account (rare disk/permission failure).
 
+### Live smoke run (2026-11-26)
+Ran the queued draft on account `Demo` with `tiktok-up queue retry-failed --account Demo --headed`; it reached TikTok and saved the draft. Two live UI drifts were fixed on top of the plan (`5173048`):
+- the AI-generated label now enables without a "Turn on" confirmation, so that click is optional and bounded;
+- saving a draft while the copyright check is still running shows a "Save draft?" dialog, so the runner clicks **Save anyway** when it appears.
+
 ### Manual checks still required
-The smoke checklist at the end was not run — it needs a real Chrome/Brave/Edge and a TikTok account. Highest-value checks: a real sign-in/captcha, a same-month scheduled post, sidecar captions through all four add paths, a bulk run/queued cancel, the native Help menu/F1, and a second library sync timing.
+The remaining checklist items still need a live session: a real sign-in/captcha, a same-month scheduled post, sidecar captions through all four add paths, a bulk run/queued cancel, the native Help menu/F1, and a second library sync timing.
 
 ---
 
