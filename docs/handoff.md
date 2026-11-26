@@ -1,6 +1,9 @@
 # Optimization, Usability, Onboarding & Documentation Plan
 
-> **Status:** Planned (ready for implementation).
+> **Status:** Applied — all four phases implemented and verified (2026-11-26).
+> **Applied:** commits `6ab6830`..`5681a9b` on `main` (not pushed).
+> **Verification:** `npm run typecheck`, `npm test` (217/217, 16 files), `npm run build:cli`, and `npm run build -w @tiktok-uploader/desktop` all pass at `5681a9b`.
+> **Still manual:** the browser/TikTok smoke checklist at the end needs a live session.
 > **Previous handoff:** All 8 review fixes from the prior cycle were applied in `667eb4a` and archived in git history (`cec09df`).
 > **Scope:** Deep audit of `packages/core`, `packages/cli`, `packages/desktop`, and `docs/`, covering:
 > 1. Critical bugs & performance optimizations
@@ -14,6 +17,46 @@
 > - All TikTok URLs, waits, and selectors stay in `packages/core/src/selectors.ts`.
 > - Keep `packages/desktop/src/preload/index.d.ts`, `preload/index.ts`, and `main/ipc.ts` in lockstep.
 > - Style: no semicolons, single quotes, 2-space indent. Verify with `npm run typecheck`, `npm test`, `npm run build:cli`, and `npm run build -w @tiktok-uploader/desktop`.
+
+---
+
+## Completion Record
+
+### Phase 1 — critical bugs & core performance
+- Same-month schedules no longer click Previous month (`calendarSteps(m, m) === 0`; `pickDate` skips the arrows).
+- Sidecar `<video>.txt` captions are the single caption source across core (`defaultCaption` / `inspectVideo`), desktop (`videos:inspect` for picker, folder, drag-drop and scan) and CLI (filename fallback + `--no-filename-caption`); the renderer's duplicate extension list is gone.
+- Upload time sinks removed: bounded overlay waits (2.5s / 1.5s / 0.8s), absent Duet/Stitch toggles skipped, dialog listener cleaned, fast caption fill + whitespace-safe hashtag tokenizing, explicit processing timeout, cookie-first session check, and missing/empty-file preflight before Chromium launches.
+- Library sync skips cached covers; orphan pruning never deletes referenced covers; failure screenshots keep the newest 30.
+- Added `detectBrowsers` + `system:diagnostics` / `pick-browser` / `open-data-dir`, an mtime-cached `accounts:list`, `AccountSummary.queued`, and honest `queue:stop` for queued accounts.
+
+### Phase 2 — desktop UX
+- `App.tsx` split into `Sidebar`, `LogDrawer`, `QueueWorkspace` and `useKeyboardShortcuts`; `JobRow` / `CompletedRow` are memoized with stable id callbacks, so log events no longer re-render every row.
+- Queue multi-select bulk bar (visibility, flags, hashtags, clear schedules, copy, remove), Up/Down reordering, active-row-only schedule repair on the 5-minute grid, and a `TXT` pill for sidecar captions.
+- Settings Browse + live browser detection (including a stale configured-path warning) + Open Data Folder; signed-out banner; clickable session re-check; headed sign-in retry for auth/captcha failures; queued badge + Cancel; shortcuts `Cmd/Ctrl+, O Shift+O B L Enter`.
+- `launchContext` now launches exactly what `detectBrowsers` reports (including Chromium and per-user Brave).
+
+### Phase 3 — onboarding
+- `Settings.onboardingCompleted`; `shouldShowWizard` silently marks existing installs complete; four-step wizard (browser, account, sign-in, defaults) with re-run from Settings and safe dismissal; the wizard sets `defaultAccount` when it creates an account.
+- `tiktok-up init` interactive setup with non-TTY guidance and a clean Ctrl-D cancel.
+
+### Phase 4 — documentation & help
+- `docs/USER_GUIDE.md` (10 sections) and `docs/HELP.md` (cheat sheet, 9 troubleshooting entries, FAQ), verified against the code.
+- Offline in-app Help Center (search + four tabs + live diagnostics), sidebar Help button, native Help menu (F1), and a GitHub-only external-link allowlist for the full guide.
+- CLI help examples, cookie auto-detection (JSON / header / sessionid / Netscape) + `--verify`, and a fix for single-object JSON exports; README and site browser order corrected to Chrome → Brave → Edge.
+
+### Rulings made during implementation
+- Implemented on `main` (no worktree); the finished uncommitted `browser-missing` work was committed separately (`d1ce803`) so later refactors could not entangle it.
+- Lock label: `desktop` → `Busy (sync/login)`, `queue` / `doctor` → `Locked by CLI`, other sources → `Locked by <source>`.
+- "Retry with browser visible" signs in headed first, then runs only the failed job, because a raw headed queue run cannot survive an `AuthError`.
+- Added `runQueue.onlyJobIds` / `queue:start.jobIds` for that single-row retry; it preserves lock, preflight, persistence and the stop sweep.
+- The renderer uses a local duration parser because it cannot import core runtime helpers through the bundled CJS.
+- The wizard seeds step 2 from the current account on a re-run (prevents a duplicate).
+- Help stacks over an open edit modal; Escape closes only the top-most overlay.
+- Cover pruning deletes only unreferenced covers (no 200-file cap), so a library loaded past 200 does not re-download every sync.
+- Parked: if `settings.set` fails immediately after account creation in the wizard, a retry can create a duplicate account (rare disk/permission failure).
+
+### Manual checks still required
+The smoke checklist at the end was not run — it needs a real Chrome/Brave/Edge and a TikTok account. Highest-value checks: a real sign-in/captcha, a same-month scheduled post, sidecar captions through all four add paths, a bulk run/queued cancel, the native Help menu/F1, and a second library sync timing.
 
 ---
 
