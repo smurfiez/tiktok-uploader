@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <title>Clip Uploader — social card</title>
+    <style>
+      :root {
+        --bg: #111014;
+        --panel: #1a1a20;
+        --panel-2: #202027;
+        --border: #2c2c35;
+        --text: #ececf4;
+        --muted: #9c9cae;
+        --brand: #c9f24d;
+        --brand-cta: #b6e039;
+        --green: #3ddc97;
+        --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+        --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .glow {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(150px);
+        opacity: 0.10;
+        pointer-events: none;
+      }
+
+      .glow-a {
+        width: 520px;
+        height: 520px;
+        top: -220px;
+        left: -160px;
+        background: var(--brand);
+      }
+
+      .glow-b {
+        width: 560px;
+        height: 560px;
+        bottom: -300px;
+        right: -120px;
+        background: var(--brand);
+        opacity: 0.07;
+      }
+
+      .stage {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 56px;
+        height: 100%;
+        padding: 0 60px;
+      }
+
+      .left {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .brand img {
+        display: block;
+        width: 56px;
+        height: 56px;
+      }
+
+      .wordmark {
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .ver {
+        margin-inline-start: 6px;
+        padding: 4px 12px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--panel);
+        color: var(--muted);
+        font-family: var(--font-mono);
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      h1 {
+        margin: 30px 0 0;
+        font-size: 48px;
+        line-height: 1.08;
+        font-weight: 700;
+        letter-spacing: -0.028em;
+      }
+
+      .sub {
+        margin: 24px 0 0;
+        max-width: 620px;
+        font-size: 20px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+
+      .chips {
+        display: flex;
+        gap: 10px;
+        margin-top: 34px;
+      }
+
+      .chip {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 9px 16px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: #17171d;
+        font-size: 15px;
+        font-weight: 500;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--brand);
+      }
+
+      .foot {
+        position: absolute;
+        left: 60px;
+        bottom: 40px;
+        font-family: var(--font-mono);
+        font-size: 15px;
+        color: var(--muted);
+      }
+
+      .card {
+        width: 470px;
+        flex: none;
+        padding: 18px 20px 16px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: var(--panel);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      }
+
+      .card-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .account {
+        font-size: 17px;
+        font-weight: 600;
+      }
+
+      .signed {
+        padding: 3px 10px;
+        border: 1px solid rgba(61, 220, 151, 0.34);
+        border-radius: 999px;
+        background: rgba(61, 220, 151, 0.12);
+        color: var(--green);
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+
+      .run {
+        margin-inline-start: auto;
+        padding: 7px 13px;
+        border-radius: 7px;
+        background: var(--brand-cta);
+        color: var(--bg);
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 13px 0 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+      }
+
+      .row:last-of-type {
+        border-bottom: 0;
+      }
+
+      .file {
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .desc {
+        margin-top: 3px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .meta {
+        flex: none;
+        text-align: right;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .status {
+        display: inline-block;
+        margin-top: 6px;
+        padding: 2px 9px;
+        border-radius: 5px;
+        font-family: var(--font-sans);
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+
+      .done,
+      .running {
+        background: rgba(61, 220, 151, 0.12);
+        color: var(--green);
+      }
+
+      .pending {
+        background: rgba(255, 255, 255, 0.07);
+        color: var(--muted);
+      }
+
+      .log {
+        margin-top: 10px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border);
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        white-space: nowrap;
+        color: var(--brand);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="glow glow-a"></div>
+    <div class="glow glow-b"></div>
+
+    <div class="stage">
+      <div class="left">
+        <div class="brand">
+          <img src="../docs/icon.svg" alt="" />
+          <span class="wordmark">Clip Uploader</span>
+          <span class="ver">v2.0 · MIT</span>
+        </div>
+
+        <h1>Bulk upload &amp; schedule<br />TikTok videos.</h1>
+
+        <p class="sub">
+          Free, open-source Desktop App &amp; CLI · Multi-Account<br />Local-First · macOS, Windows &amp; Linux
+        </p>
+
+        <div class="chips">
+          <span class="chip"><span class="dot"></span>No API Keys</span>
+          <span class="chip"><span class="dot"></span>Smart 5-Min Grid</span>
+          <span class="chip"><span class="dot"></span>Your Own Browser</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="account">Brand Main</span>
+          <span class="signed">Signed in</span>
+          <span class="run">Run (4)</span>
+        </div>
+
+        <div class="row">
+          <div>
+            <div class="file">01_hook_reveal.mp4</div>
+            <div class="desc">Behind the scenes on v2 #devlog</div>
+          </div>
+          <div class="meta">
+            Tomorrow 18:00
+            <div><span class="status done">Done</span></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <div class="file">02_workflow_clip.mp4</div>
+            <div class="desc">Auto-staggering 10 clips on a 5-min grid</div>
+          </div>
+          <div class="meta">
+            Nov 27 09:05
+            <div><span class="status running">Running</span></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <div class="file">03_tips_cut.mov</div>
+            <div class="desc">Quick lighting setup in 20 seconds</div>
+          </div>
+          <div class="meta">
+            Nov 27 21:15
+            <div><span class="status pending">Pending</span></div>
+          </div>
+        </div>
+
+        <div class="log">LOG 18:02:14 · 02_workflow_clip.mp4 → schedule 09:05 → done</div>
+      </div>
+    </div>
+
+    <div class="foot">tiktok-uploader.smurfiez.com</div>
+  </body>
+</html>

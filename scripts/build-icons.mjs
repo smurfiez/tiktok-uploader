@@ -9,6 +9,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const svgPath = join(root, 'assets', 'icon.svg')
 const buildDir = join(root, 'packages', 'desktop', 'build')
 const docsDir = join(root, 'docs')
+const docsSvgPath = join(docsDir, 'icon.svg')
 
 const ICONSET_ENTRIES = [
   ['icon_16x16.png', 16],
@@ -59,6 +60,22 @@ async function renderSvgToPng(svgSource, outPath, size = 1024) {
 <body>${svgSource}</body>
 </html>`)
     await page.screenshot({ path: outPath, omitBackground: true })
+  } finally {
+    await browser.close()
+  }
+}
+
+async function renderOgCard() {
+  const launchOpts = findBrowser()
+  const browser = await chromium.launch({ ...launchOpts, headless: true })
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 1200, height: 630 },
+      deviceScaleFactor: 2
+    })
+    await page.goto('file://' + join(root, 'scripts', 'og-image.html'))
+    await page.waitForLoadState('networkidle')
+    await page.screenshot({ path: join(docsDir, 'og-image.png') })
   } finally {
     await browser.close()
   }
@@ -135,10 +152,16 @@ async function main() {
   buildIcns(masterPng, join(buildDir, 'icon.icns'))
   buildIco(masterPng, join(buildDir, 'icon.ico'))
 
-  copyFileSync(svgPath, join(docsDir, 'icon.svg'))
-  sipsResize(masterPng, join(docsDir, 'favicon-32.png'), 32)
-  sipsResize(masterPng, join(docsDir, 'apple-touch-icon.png'), 180)
+  // Each surface sources its own mark: the desktop app keeps assets/icon.svg,
+  // the public site owns docs/icon.svg.
+  const docsSvg = readFileSync(docsSvgPath, 'utf8')
+  const docsMaster = join(docsDir, '.icon-master.png')
+  await renderSvgToPng(docsSvg, docsMaster, 1024)
+  sipsResize(docsMaster, join(docsDir, 'favicon-32.png'), 32)
+  sipsResize(docsMaster, join(docsDir, 'apple-touch-icon.png'), 180)
+  rmSync(docsMaster, { force: true })
 
+  await renderOgCard()
   console.log('Generated icons in packages/desktop/build/ and docs/')
 }
 
