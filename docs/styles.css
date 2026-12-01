@@ -8,10 +8,11 @@
   --border-strong: #3c3c48;
   --text: #ececf4;
   --muted: #9c9cae;
-  --red: #fe2c55;
-  --red-cta: #d91b44;
-  --red-cta-hover: #c4163c;
-  --cyan: #25f4ee;
+  --brand: #c9f24d;
+  --brand-cta: #b6e039;
+  --brand-cta-hover: #a8d42c;
+  --accent: #c9f24d;
+  --danger: #ff5f63;
   --green: #3ddc97;
   --amber: #f0b429;
   --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
@@ -80,7 +81,7 @@ label code {
 }
 
 a {
-  color: var(--cyan);
+  color: var(--accent);
   text-decoration: none;
 }
 
@@ -89,7 +90,7 @@ a:hover {
 }
 
 :focus-visible {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -112,7 +113,7 @@ a:hover {
   z-index: 100;
   padding: 10px 16px;
   border-radius: var(--radius-sm);
-  background: var(--cyan);
+  background: var(--accent);
   color: #111014;
   font-weight: 600;
 }
@@ -187,7 +188,7 @@ a:hover {
 }
 
 .site-nav a[aria-current="page"] {
-  color: var(--cyan);
+  color: var(--accent);
   position: relative;
 }
 
@@ -195,7 +196,7 @@ a:hover {
   content: '';
   position: absolute;
   inset: auto 0 -2px;
-  border-block-end: 2px solid var(--cyan);
+  border-block-end: 2px solid var(--accent);
 }
 
 .site-nav .nav-github {
@@ -210,7 +211,7 @@ a:hover {
 }
 
 .site-nav .nav-github:hover {
-  border-color: var(--cyan);
+  border-color: var(--accent);
 }
 
 /* ============================================================================
@@ -236,12 +237,12 @@ a:hover {
 }
 
 .btn-primary {
-  background: var(--red-cta);
-  color: #ffffff;
+  background: var(--brand-cta);
+  color: var(--bg);
 }
 
 .btn-primary:hover {
-  background: var(--red-cta-hover);
+  background: var(--brand-cta-hover);
   text-decoration: none;
 }
 
@@ -252,7 +253,7 @@ a:hover {
 }
 
 .btn-secondary:hover {
-  border-color: var(--cyan);
+  border-color: var(--accent);
   text-decoration: none;
 }
 
@@ -280,7 +281,7 @@ a:hover {
 
 .copy-button:hover {
   color: var(--text);
-  border-color: var(--cyan);
+  border-color: var(--accent);
   background: var(--panel-3);
 }
 
@@ -290,8 +291,8 @@ a:hover {
 }
 
 .copy-button[data-failed] {
-  color: var(--red);
-  border-color: var(--red);
+  color: var(--danger);
+  border-color: var(--danger);
 }
 
 .copy-button .icon-check {
@@ -364,13 +365,13 @@ pre {
 .hero-glow-cyan {
   top: -220px;
   left: -140px;
-  background: var(--cyan);
+  background: var(--accent);
 }
 
 .hero-glow-red {
   bottom: -240px;
   right: -120px;
-  background: var(--red);
+  background: var(--brand);
 }
 
 .hero-grid {
@@ -393,7 +394,7 @@ pre {
   border-radius: 999px;
   background: var(--panel);
   border: 1px solid var(--border-strong);
-  color: var(--cyan);
+  color: var(--accent);
   font-size: 0.8rem;
   font-weight: 600;
   margin-bottom: 18px;
@@ -403,7 +404,7 @@ pre {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--cyan);
+  background: var(--accent);
 }
 
 .hero h1 {
@@ -487,7 +488,7 @@ pre {
   content: '';
   position: absolute;
   inset: auto 0 0;
-  border-block-end: 2px solid var(--cyan);
+  border-block-end: 2px solid var(--accent);
 }
 
 .tab-panels {
@@ -587,8 +588,8 @@ pre {
 .mockup-run {
   padding: 4px 11px;
   border-radius: 6px;
-  background: var(--red-cta);
-  color: #ffffff;
+  background: var(--brand-cta);
+  color: var(--bg);
   font-weight: 600;
 }
 
@@ -617,7 +618,7 @@ pre {
   content: '';
   position: absolute;
   inset: auto 0 0;
-  border-block-end: 2px solid var(--cyan);
+  border-block-end: 2px solid var(--accent);
 }
 
 .txt-pill {
@@ -625,9 +626,9 @@ pre {
   margin-right: 4px;
   padding: 0 5px;
   border-radius: 4px;
-  background: rgba(37, 244, 238, 0.12);
-  border: 1px solid rgba(37, 244, 238, 0.3);
-  color: var(--cyan);
+  background: rgba(201, 242, 77, 0.12);
+  border: 1px solid rgba(201, 242, 77, 0.3);
+  color: var(--accent);
   font-family: var(--font-mono);
   font-size: 0.64rem;
   font-weight: 700;
@@ -710,8 +711,8 @@ pre {
 }
 
 .pill.running {
-  color: var(--cyan);
-  background: rgba(37, 244, 238, 0.12);
+  color: var(--accent);
+  background: rgba(201, 242, 77, 0.12);
 }
 
 .pill.pending {
@@ -735,7 +736,7 @@ pre {
   padding: 1px 6px;
   border-radius: 4px;
   background: var(--panel-3);
-  color: var(--cyan);
+  color: var(--accent);
   font-weight: 700;
   font-size: 0.66rem;
 }
@@ -778,7 +779,7 @@ pre {
 }
 
 .tok-cyan {
-  color: var(--cyan);
+  color: var(--accent);
 }
 
 .tok-amber {
@@ -807,7 +808,7 @@ pre {
 }
 
 .section-kicker {
-  color: var(--cyan);
+  color: var(--accent);
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -864,11 +865,11 @@ pre {
 }
 
 .cap-icon-cyan {
-  color: var(--cyan);
+  color: var(--accent);
 }
 
 .cap-icon-red {
-  color: var(--red);
+  color: var(--brand);
 }
 
 .cap-icon-green {
@@ -904,7 +905,7 @@ pre {
   font-family: var(--font-mono);
   font-size: 0.84rem;
   font-weight: 700;
-  color: var(--cyan);
+  color: var(--accent);
   padding-top: 2px;
 }
 
@@ -1015,7 +1016,7 @@ pre {
 }
 
 .code-badge.bad {
-  color: var(--red);
+  color: var(--danger);
 }
 
 /* ============================================================================
@@ -1113,7 +1114,7 @@ pre {
 .sim-slot-idx {
   font-family: var(--font-mono);
   font-size: 0.74rem;
-  color: var(--cyan);
+  color: var(--accent);
   font-weight: 600;
 }
 
@@ -1177,13 +1178,13 @@ pre {
 }
 
 .arch-node-core {
-  border-color: var(--cyan);
+  border-color: var(--accent);
 }
 
 .arch-tag {
   font-family: var(--font-mono);
   font-size: 0.74rem;
-  color: var(--cyan);
+  color: var(--accent);
 }
 
 .arch-node span:last-child {
@@ -1289,8 +1290,8 @@ pre {
   inline-size: 8px;
   block-size: 8px;
   flex-shrink: 0;
-  border-inline-end: 2px solid var(--cyan);
-  border-block-end: 2px solid var(--cyan);
+  border-inline-end: 2px solid var(--accent);
+  border-block-end: 2px solid var(--accent);
   transform: rotate(-45deg);
   transition: transform 0.2s ease;
 }
@@ -1499,7 +1500,7 @@ section[id],
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--cyan);
+  color: var(--accent);
   margin-bottom: 10px;
 }
 
@@ -1639,7 +1640,7 @@ section[id],
   border-radius: var(--radius);
   background: var(--panel);
   border: 1px solid var(--border-strong);
-  border-left: 3px solid var(--cyan);
+  border-left: 3px solid var(--accent);
   color: var(--muted);
   font-size: 0.94rem;
 }
@@ -1729,7 +1730,7 @@ section[id],
 }
 
 .doc-pager-link:hover {
-  border-color: var(--cyan);
+  border-color: var(--accent);
   text-decoration: none;
 }
 
