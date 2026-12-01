@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#111014" />
-    <title>TikTok Uploader — Bulk TikTok Video Scheduler &amp; Desktop App</title>
+    <title>Clip Uploader — Bulk TikTok Video Scheduler &amp; Desktop App</title>
     <meta
       name="description"
       content="Free, open-source desktop app and CLI to bulk upload and schedule TikTok videos across multiple accounts. Private, local-first, for macOS, Windows &amp; Linux."
@@ -20,8 +20,8 @@
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://tiktok-uploader.smurfiez.com/" />
-    <meta property="og:site_name" content="TikTok Uploader" />
-    <meta property="og:title" content="TikTok Uploader — Bulk TikTok Video Scheduler &amp; Desktop App" />
+    <meta property="og:site_name" content="Clip Uploader" />
+    <meta property="og:title" content="Clip Uploader — Bulk TikTok Video Scheduler &amp; Desktop App" />
     <meta
       property="og:description"
       content="Free, open-source desktop app and CLI to bulk upload and schedule TikTok videos across multiple accounts. Private, local-first, for macOS, Windows &amp; Linux."
@@ -31,13 +31,13 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="TikTok Uploader desktop app queue interface showing scheduled TikTok video uploads"
+      content="Clip Uploader desktop app queue interface showing scheduled TikTok video uploads"
     />
     <meta property="og:locale" content="en_US" />
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="TikTok Uploader — Bulk TikTok Video Scheduler &amp; Desktop App" />
+    <meta name="twitter:title" content="Clip Uploader — Bulk TikTok Video Scheduler &amp; Desktop App" />
     <meta
       name="twitter:description"
       content="Free, open-source desktop app and CLI to bulk upload and schedule TikTok videos across multiple accounts. Private, local-first, for macOS, Windows &amp; Linux."
@@ -45,7 +45,7 @@
     <meta name="twitter:image" content="https://tiktok-uploader.smurfiez.com/og-image.png" />
     <meta
       name="twitter:image:alt"
-      content="TikTok Uploader desktop app queue interface showing scheduled TikTok video uploads"
+      content="Clip Uploader desktop app queue interface showing scheduled TikTok video uploads"
     />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -62,7 +62,7 @@
         "@graph": [
           {
             "@type": "SoftwareApplication",
-            "name": "TikTok Uploader",
+            "name": "Clip Uploader",
             "alternateName": "tiktok-up",
             "applicationCategory": "MultimediaApplication",
             "operatingSystem": "macOS, Windows, Linux",
@@ -99,7 +99,7 @@
                 "name": "Why doesn't it need TikTok API keys?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Instead of requiring approved TikTok Content Posting API credentials, TikTok Uploader automates TikTok's creator upload page directly inside your own installed browser (Chrome, Brave, Edge, or Chromium) using an isolated persistent profile."
+                  "text": "Instead of requiring approved TikTok Content Posting API credentials, Clip Uploader automates TikTok's creator upload page directly inside your own installed browser (Chrome, Brave, Edge, or Chromium) using an isolated persistent profile."
                 }
               },
               {
@@ -139,7 +139,7 @@
                 "name": "Why does macOS say the app is damaged or Windows show SmartScreen?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "The prebuilt .dmg and Setup .exe installers are unsigned. On macOS, drag the app to Applications, right-click it, and choose Open, or run xattr -dr com.apple.quarantine \"/Applications/TikTok Uploader.app\" once in Terminal. On Windows, click More info and then Run anyway in SmartScreen."
+                  "text": "The prebuilt .dmg and Setup .exe installers are unsigned. On macOS, drag the app into Applications, then right-click it and choose Open. If macOS still refuses, run xattr -dr com.apple.quarantine \"/Applications/<the app>.app\" once in Terminal, using the app's real filename. On Windows, click More info and then Run anyway in SmartScreen."
                 }
               },
               {
@@ -163,7 +163,7 @@
       <div class="container header-inner">
         <a class="brand" href="#top">
           <img src="icon.svg" alt="" width="28" height="28" class="brand-logo" aria-hidden="true" />
-          <span class="brand-name">TikTok Uploader</span>
+          <span class="brand-name">Clip Uploader</span>
         </a>
 
         <nav class="site-nav" aria-label="Primary">
@@ -1011,7 +1011,7 @@ tiktok-up doctor --account main</code></pre>
 
             <div class="arch-node arch-node-core">
               <span class="arch-tag">Step 2 · Local App &amp; CLI</span>
-              <strong>TikTok Uploader</strong>
+              <strong>Clip Uploader</strong>
               <span>Isolated per-account profiles · Safe lock protection · Smart scheduler · Studio sync</span>
             </div>
 
@@ -1142,8 +1142,9 @@ tiktok-up doctor --account main</code></pre>
                       <span class="tip" role="status"></span>
                     </span>
                   </div>
-                  <pre role="region" aria-labelledby="qs-quarantine-heading" tabindex="0"><code id="code-qs-quarantine">xattr -dr com.apple.quarantine "/Applications/TikTok Uploader.app"</code></pre>
+                  <pre role="region" aria-labelledby="qs-quarantine-heading" tabindex="0"><code id="code-qs-quarantine">xattr -dr com.apple.quarantine "/Applications/&lt;the app&gt;.app"</code></pre>
                   <p class="qs-note qs-note-meta">
+                    Replace <code>&lt;the app&gt;</code> with the name of the app you dragged into Applications.
                     Linux users can build an AppImage or <code>.deb</code> locally with <code>npm run dist:desktop</code>.
                   </p>
                 </div>
@@ -1216,7 +1217,7 @@ npm run dist:desktop</code></pre>
               <summary>Why doesn't it need TikTok API keys?</summary>
               <div class="faq-body">
                 <p>
-                  Instead of requiring approved TikTok Content Posting API credentials, TikTok Uploader automates
+                  Instead of requiring approved TikTok Content Posting API credentials, Clip Uploader automates
                   TikTok's creator upload page directly inside your own installed browser (Chrome, Brave, Edge, or
                   Chromium) using an isolated persistent profile.
                 </p>
@@ -1273,9 +1274,11 @@ npm run dist:desktop</code></pre>
               <div class="faq-body">
                 <p>
                   The prebuilt <code>.dmg</code> and <code>Setup .exe</code> installers are unsigned. On macOS, drag the
-                  app to <strong>Applications</strong>, right-click it, and choose <strong>Open</strong>, or run
-                  <code>xattr -dr com.apple.quarantine "/Applications/TikTok Uploader.app"</code> once in Terminal. On
-                  Windows, click <strong>More info</strong> and then <strong>Run anyway</strong> in SmartScreen.
+                  app into <strong>Applications</strong>, then right-click it and choose <strong>Open</strong>. If macOS
+                  still refuses, run
+                  <code>xattr -dr com.apple.quarantine "/Applications/&lt;the app&gt;.app"</code> once in Terminal, using the
+                  app's real filename. On Windows, click <strong>More info</strong> and then <strong>Run anyway</strong> in
+                  SmartScreen.
                 </p>
               </div>
             </details>
@@ -1300,7 +1303,7 @@ npm run dist:desktop</code></pre>
         <div class="footer-brand">
           <img src="icon.svg" alt="" width="24" height="24" aria-hidden="true" />
           <div>
-            <strong>TikTok Uploader</strong>
+            <strong>Clip Uploader</strong>
             <p class="footer-note">
               Free &amp; open-source MIT software · Built for creators and developers · Forked from
               <a

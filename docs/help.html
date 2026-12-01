@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#111014" />
-    <title>Quick Help &amp; Troubleshooting — TikTok Uploader</title>
+    <title>Quick Help &amp; Troubleshooting — Clip Uploader</title>
     <meta
       name="description"
-      content="Cheat sheet, desktop keyboard shortcuts, schedule syntax, supported video formats, caption rules, CLI exit codes, troubleshooting playbooks, and FAQ for TikTok Uploader."
+      content="Cheat sheet, desktop keyboard shortcuts, schedule syntax, supported video formats, caption rules, CLI exit codes, troubleshooting playbooks, and FAQ for Clip Uploader."
     />
     <link rel="canonical" href="https://tiktok-uploader.smurfiez.com/help.html" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
@@ -20,32 +20,32 @@
     <!-- Open Graph -->
     <meta property="og:type" content="article" />
     <meta property="og:url" content="https://tiktok-uploader.smurfiez.com/help.html" />
-    <meta property="og:site_name" content="TikTok Uploader" />
-    <meta property="og:title" content="Quick Help &amp; Troubleshooting — TikTok Uploader" />
+    <meta property="og:site_name" content="Clip Uploader" />
+    <meta property="og:title" content="Quick Help &amp; Troubleshooting — Clip Uploader" />
     <meta
       property="og:description"
-      content="Desktop keyboard shortcuts, schedule syntax, supported video formats, CLI exit codes, 9 troubleshooting playbooks, and FAQ for TikTok Uploader."
+      content="Desktop keyboard shortcuts, schedule syntax, supported video formats, CLI exit codes, 9 troubleshooting playbooks, and FAQ for Clip Uploader."
     />
     <meta property="og:image" content="https://tiktok-uploader.smurfiez.com/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="TikTok Uploader desktop app queue interface showing scheduled TikTok video uploads"
+      content="Clip Uploader desktop app queue interface showing scheduled TikTok video uploads"
     />
     <meta property="og:locale" content="en_US" />
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Quick Help &amp; Troubleshooting — TikTok Uploader" />
+    <meta name="twitter:title" content="Quick Help &amp; Troubleshooting — Clip Uploader" />
     <meta
       name="twitter:description"
-      content="Desktop keyboard shortcuts, schedule syntax, supported video formats, CLI exit codes, 9 troubleshooting playbooks, and FAQ for TikTok Uploader."
+      content="Desktop keyboard shortcuts, schedule syntax, supported video formats, CLI exit codes, 9 troubleshooting playbooks, and FAQ for Clip Uploader."
     />
     <meta name="twitter:image" content="https://tiktok-uploader.smurfiez.com/og-image.png" />
     <meta
       name="twitter:image:alt"
-      content="TikTok Uploader desktop app queue interface showing scheduled TikTok video uploads"
+      content="Clip Uploader desktop app queue interface showing scheduled TikTok video uploads"
     />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -62,14 +62,14 @@
         "@graph": [
           {
             "@type": "TechArticle",
-            "headline": "TikTok Uploader Quick Help & Troubleshooting",
+            "headline": "Clip Uploader Quick Help & Troubleshooting",
             "description": "Quick reference for desktop shortcuts, schedule syntax, supported formats, caption rules, CLI exit codes, troubleshooting playbooks, and FAQ.",
             "url": "https://tiktok-uploader.smurfiez.com/help.html",
             "image": "https://tiktok-uploader.smurfiez.com/og-image.png",
             "dateModified": "2026-11-26",
             "about": {
               "@type": "SoftwareApplication",
-              "name": "TikTok Uploader",
+              "name": "Clip Uploader",
               "operatingSystem": "macOS, Windows, Linux"
             }
           },
@@ -161,7 +161,7 @@
       <div class="container header-inner">
         <a class="brand" href="index.html">
           <img src="icon.svg" alt="" width="28" height="28" class="brand-logo" aria-hidden="true" />
-          <span class="brand-name">TikTok Uploader</span>
+          <span class="brand-name">Clip Uploader</span>
         </a>
 
         <nav class="site-nav" aria-label="Primary">
@@ -195,7 +195,7 @@
             <span class="eyebrow-dot" aria-hidden="true"></span>
             Reference · Playbooks · FAQ
           </p>
-          <h1>TikTok Uploader — Quick Help &amp; Troubleshooting</h1>
+          <h1>Clip Uploader — Quick Help &amp; Troubleshooting</h1>
           <p class="lead">
             Cheat sheet, troubleshooting playbooks, and frequently asked questions.
           </p>
@@ -513,10 +513,10 @@ echo "exit=$?"</code></pre>
               </article>
 
               <article class="doc-playbook" id="macos-damaged-smartscreen">
-                <h3>macOS says "TikTok Uploader is damaged" / Windows SmartScreen blocks launch</h3>
+                <h3>macOS says the app "is damaged" / Windows SmartScreen blocks launch</h3>
                 <p><strong>Likely cause:</strong> the builds are unsigned, and macOS quarantined the download.</p>
                 <ol>
-                  <li>macOS: move the app to <strong>Applications</strong>, then run once: <code>xattr -dr com.apple.quarantine "/Applications/TikTok Uploader.app"</code>.</li>
+                  <li>macOS: move the app to <strong>Applications</strong>, then run once: <code>xattr -dr com.apple.quarantine "/Applications/&lt;the app&gt;.app"</code> (replace <code>&lt;the app&gt;</code> with the name of the app you dragged in).</li>
                   <li>Or right-click the app → <strong>Open</strong> → <strong>Open</strong> on first launch only.</li>
                   <li>Windows: <strong>More info</strong> → <strong>Run anyway</strong> in the SmartScreen dialog.</li>
                   <li>If it still refuses, confirm the download finished (compare the file size with the release page) and re-download.</li>
@@ -754,7 +754,7 @@ echo "exit=$?"</code></pre>
         <div class="footer-brand">
           <img src="icon.svg" alt="" width="24" height="24" aria-hidden="true" />
           <div>
-            <strong>TikTok Uploader</strong>
+            <strong>Clip Uploader</strong>
             <p class="footer-note">
               Free &amp; open-source MIT software · Built for creators and developers · Forked from
               <a

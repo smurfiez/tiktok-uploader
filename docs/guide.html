@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#111014" />
-    <title>User Guide — TikTok Uploader Documentation</title>
+    <title>User Guide — Clip Uploader Documentation</title>
     <meta
       name="description"
-      content="Complete walkthrough for TikTok Uploader: installation, 4-step Setup Wizard, multi-account login and cookie import, sidecar captions, bulk staggered scheduling, TikTok Library sync, CLI automation (cron, launchd, Task Scheduler), and backups."
+      content="Complete walkthrough for Clip Uploader: installation, 4-step Setup Wizard, multi-account login and cookie import, sidecar captions, bulk staggered scheduling, TikTok Library sync, CLI automation (cron, launchd, Task Scheduler), and backups."
     />
     <link rel="canonical" href="https://tiktok-uploader.smurfiez.com/guide.html" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
@@ -20,32 +20,32 @@
     <!-- Open Graph -->
     <meta property="og:type" content="article" />
     <meta property="og:url" content="https://tiktok-uploader.smurfiez.com/guide.html" />
-    <meta property="og:site_name" content="TikTok Uploader" />
-    <meta property="og:title" content="User Guide — TikTok Uploader Documentation" />
+    <meta property="og:site_name" content="Clip Uploader" />
+    <meta property="og:title" content="User Guide — Clip Uploader Documentation" />
     <meta
       property="og:description"
-      content="Complete walkthrough for TikTok Uploader: installation, Setup Wizard, multi-account management, bulk scheduling, TikTok Library sync, CLI automation, and backups."
+      content="Complete walkthrough for Clip Uploader: installation, Setup Wizard, multi-account management, bulk scheduling, TikTok Library sync, CLI automation, and backups."
     />
     <meta property="og:image" content="https://tiktok-uploader.smurfiez.com/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="TikTok Uploader desktop app queue interface showing scheduled TikTok video uploads"
+      content="Clip Uploader desktop app queue interface showing scheduled TikTok video uploads"
     />
     <meta property="og:locale" content="en_US" />
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="User Guide — TikTok Uploader Documentation" />
+    <meta name="twitter:title" content="User Guide — Clip Uploader Documentation" />
     <meta
       name="twitter:description"
-      content="Complete walkthrough for TikTok Uploader: installation, Setup Wizard, multi-account management, bulk scheduling, TikTok Library sync, CLI automation, and backups."
+      content="Complete walkthrough for Clip Uploader: installation, Setup Wizard, multi-account management, bulk scheduling, TikTok Library sync, CLI automation, and backups."
     />
     <meta name="twitter:image" content="https://tiktok-uploader.smurfiez.com/og-image.png" />
     <meta
       name="twitter:image:alt"
-      content="TikTok Uploader desktop app queue interface showing scheduled TikTok video uploads"
+      content="Clip Uploader desktop app queue interface showing scheduled TikTok video uploads"
     />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -60,14 +60,14 @@
       {
         "@context": "https://schema.org",
         "@type": "TechArticle",
-        "headline": "TikTok Uploader User Guide",
-        "description": "A complete walkthrough for TikTok Uploader, from fresh install and Setup Wizard to bulk scheduling, TikTok Studio library sync, and unattended CLI automation.",
+        "headline": "Clip Uploader User Guide",
+        "description": "A complete walkthrough for Clip Uploader, from fresh install and Setup Wizard to bulk scheduling, TikTok Studio library sync, and unattended CLI automation.",
         "url": "https://tiktok-uploader.smurfiez.com/guide.html",
         "image": "https://tiktok-uploader.smurfiez.com/og-image.png",
         "dateModified": "2026-11-26",
         "about": {
           "@type": "SoftwareApplication",
-          "name": "TikTok Uploader",
+          "name": "Clip Uploader",
           "operatingSystem": "macOS, Windows, Linux"
         },
         "proficiencyLevel": "Beginner to Advanced"
@@ -81,7 +81,7 @@
       <div class="container header-inner">
         <a class="brand" href="index.html">
           <img src="icon.svg" alt="" width="28" height="28" class="brand-logo" aria-hidden="true" />
-          <span class="brand-name">TikTok Uploader</span>
+          <span class="brand-name">Clip Uploader</span>
         </a>
 
         <nav class="site-nav" aria-label="Primary">
@@ -115,7 +115,7 @@
             <span class="eyebrow-dot" aria-hidden="true"></span>
             Documentation · Full Walkthrough
           </p>
-          <h1>TikTok Uploader — User Guide</h1>
+          <h1>Clip Uploader — User Guide</h1>
           <p class="lead">
             A complete walkthrough, from a fresh install to unattended uploads. Read the first three sections once; after
             that, use this as a reference.
@@ -163,7 +163,7 @@
             <section id="overview">
               <h2>1. Overview &amp; requirements</h2>
               <p>
-                TikTok Uploader drives <strong>your own installed browser</strong> to upload and schedule videos on
+                Clip Uploader drives <strong>your own installed browser</strong> to upload and schedule videos on
                 TikTok. There is a desktop app and a command-line tool, both built on the same engine.
               </p>
 
@@ -250,7 +250,7 @@
                 <li>
                   Download the <code>.dmg</code> from
                   <a href="https://github.com/smurfiez/tiktok-uploader/releases" target="_blank" rel="noopener noreferrer">Releases</a>
-                  and drag <strong>TikTok Uploader</strong> into <strong>Applications</strong>.
+                  and drag the app into <strong>Applications</strong>.
                 </li>
                 <li>
                   The build is not signed with a paid Apple certificate, so the first launch is blocked. In Finder,
@@ -273,8 +273,9 @@
                     <span class="tip" role="status"></span>
                   </span>
                 </div>
-                <pre role="region" aria-labelledby="lbl-macos-quarantine" tabindex="0"><code id="code-macos-quarantine">xattr -dr com.apple.quarantine "/Applications/TikTok Uploader.app"</code></pre>
+                <pre role="region" aria-labelledby="lbl-macos-quarantine" tabindex="0"><code id="code-macos-quarantine">xattr -dr com.apple.quarantine "/Applications/&lt;the app&gt;.app"</code></pre>
               </div>
+              <p class="doc-note">Replace <code>&lt;the app&gt;</code> with the name of the app you dragged into Applications.</p>
 
               <h3 id="install-windows">Windows</h3>
               <ol>
@@ -1480,9 +1481,9 @@ launchctl start com.smurf.tiktok-uploader   # run once now to test</code></pre>
                     <span class="tip" role="status"></span>
                   </span>
                 </div>
-                <pre role="region" aria-labelledby="lbl-schtasks" tabindex="0"><code id="code-schtasks">schtasks /Create /TN "TikTok Uploader" /SC DAILY /ST 03:30 ^
+                <pre role="region" aria-labelledby="lbl-schtasks" tabindex="0"><code id="code-schtasks">schtasks /Create /TN "Clip Uploader" /SC DAILY /ST 03:30 ^
   /TR "C:\tiktok\upload.cmd" /F
-schtasks /Run /TN "TikTok Uploader"</code></pre>
+schtasks /Run /TN "Clip Uploader"</code></pre>
               </div>
               <p>Or paste the same command into <strong>Task Scheduler → Create Basic Task → Start a program</strong>.</p>
 
@@ -1644,7 +1645,7 @@ tar -czf ~/Desktop/tiktok-uploader-backup.tgz tiktok-uploader</code></pre>
         <div class="footer-brand">
           <img src="icon.svg" alt="" width="24" height="24" aria-hidden="true" />
           <div>
-            <strong>TikTok Uploader</strong>
+            <strong>Clip Uploader</strong>
             <p class="footer-note">
               Free &amp; open-source MIT software · Built for creators and developers · Forked from
               <a

@@ -1,7 +1,7 @@
 {
-  "name": "TikTok Uploader",
-  "short_name": "TikTok Uploader",
-  "description": "Free, open-source desktop app and CLI to bulk upload and schedule TikTok videos across multiple accounts.",
+  "name": "Clip Uploader",
+  "short_name": "Clip Uploader",
+  "description": "Free, open-source desktop app and CLI to bulk upload and schedule short-form vertical video across multiple accounts.",
   "start_url": "/",
   "display": "browser",
   "background_color": "#111014",
