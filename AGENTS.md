@@ -32,7 +32,7 @@ npm run typecheck                               # core -> cli -> desktop
 npm run build:cli                               # builds core first, then the bin
 npm run dev:desktop                             # electron-vite dev
 npm run dist:desktop                            # electron-builder, host OS only
-node scripts/build-icons.mjs                    # assets/icon.svg -> build icons + docs icons
+node scripts/build-icons.mjs                    # assets/icon.svg -> desktop icons; docs/icon.svg -> site icons + social card
 ```
 
 - `build:cli` order matters: the CLI resolves `@tiktok-uploader/core` through

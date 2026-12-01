@@ -139,7 +139,7 @@
                 "name": "Why does macOS say the app is damaged or Windows show SmartScreen?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "The prebuilt .dmg and Setup .exe installers are unsigned. On macOS, drag the app into Applications, then right-click it and choose Open. If macOS still refuses, run xattr -dr com.apple.quarantine \"/Applications/<the app>.app\" once in Terminal, using the app's real filename. On Windows, click More info and then Run anyway in SmartScreen."
+                  "text": "The prebuilt .dmg and Setup .exe installers are unsigned. On macOS, drag the app into Applications, then right-click it and choose Open. If macOS still refuses, run xattr -dr com.apple.quarantine \"/Applications/<the app>.app\" once in Terminal, replacing <the app> with the name of the app you dragged in. On Windows, click More info and then Run anyway in SmartScreen."
                 }
               },
               {
@@ -1276,9 +1276,9 @@ npm run dist:desktop</code></pre>
                   The prebuilt <code>.dmg</code> and <code>Setup .exe</code> installers are unsigned. On macOS, drag the
                   app into <strong>Applications</strong>, then right-click it and choose <strong>Open</strong>. If macOS
                   still refuses, run
-                  <code>xattr -dr com.apple.quarantine "/Applications/&lt;the app&gt;.app"</code> once in Terminal, using the
-                  app's real filename. On Windows, click <strong>More info</strong> and then <strong>Run anyway</strong> in
-                  SmartScreen.
+                  <code>xattr -dr com.apple.quarantine "/Applications/&lt;the app&gt;.app"</code> once in Terminal, replacing
+                  <code>&lt;the app&gt;</code> with the name of the app you dragged in. On Windows, click
+                  <strong>More info</strong> and then <strong>Run anyway</strong> in SmartScreen.
                 </p>
               </div>
             </details>

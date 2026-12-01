@@ -75,6 +75,15 @@ async function renderOgCard() {
     })
     await page.goto('file://' + join(root, 'scripts', 'og-image.html'))
     await page.waitForLoadState('networkidle')
+    const hasFont = await page.evaluate(async () => {
+      await document.fonts.ready
+      return document.fonts.check('600 20px "IBM Plex Sans"')
+    })
+    if (!hasFont) {
+      throw new Error(
+        'social card: IBM Plex Sans did not load, refusing to overwrite docs/og-image.png with a font fallback'
+      )
+    }
     await page.screenshot({ path: join(docsDir, 'og-image.png') })
   } finally {
     await browser.close()
@@ -153,13 +162,12 @@ async function main() {
   buildIco(masterPng, join(buildDir, 'icon.ico'))
 
   // Each surface sources its own mark: the desktop app keeps assets/icon.svg,
-  // the public site owns docs/icon.svg.
+  // the public site owns docs/icon.svg. The site icons render straight at their
+  // final size, so no intermediate file can land in the deploy root and repeated
+  // runs produce identical bytes.
   const docsSvg = readFileSync(docsSvgPath, 'utf8')
-  const docsMaster = join(docsDir, '.icon-master.png')
-  await renderSvgToPng(docsSvg, docsMaster, 1024)
-  sipsResize(docsMaster, join(docsDir, 'favicon-32.png'), 32)
-  sipsResize(docsMaster, join(docsDir, 'apple-touch-icon.png'), 180)
-  rmSync(docsMaster, { force: true })
+  await renderSvgToPng(docsSvg, join(docsDir, 'favicon-32.png'), 32)
+  await renderSvgToPng(docsSvg, join(docsDir, 'apple-touch-icon.png'), 180)
 
   await renderOgCard()
   console.log('Generated icons in packages/desktop/build/ and docs/')
