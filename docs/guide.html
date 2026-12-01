@@ -1,0 +1,1677 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#111014" />
+    <title>User Guide — TikTok Uploader Documentation</title>
+    <meta
+      name="description"
+      content="Complete walkthrough for TikTok Uploader: installation, 4-step Setup Wizard, multi-account login and cookie import, sidecar captions, bulk staggered scheduling, TikTok Library sync, CLI automation (cron, launchd, Task Scheduler), and backups."
+    />
+    <link rel="canonical" href="https://tiktok-uploader.smurfiez.com/guide.html" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <link rel="manifest" href="site.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://tiktok-uploader.smurfiez.com/guide.html" />
+    <meta property="og:site_name" content="TikTok Uploader" />
+    <meta property="og:title" content="User Guide — TikTok Uploader Documentation" />
+    <meta
+      property="og:description"
+      content="Complete walkthrough for TikTok Uploader: installation, Setup Wizard, multi-account management, bulk scheduling, TikTok Library sync, CLI automation, and backups."
+    />
+    <meta property="og:image" content="https://tiktok-uploader.smurfiez.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="TikTok Uploader desktop app queue interface showing scheduled TikTok video uploads"
+    />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="User Guide — TikTok Uploader Documentation" />
+    <meta
+      name="twitter:description"
+      content="Complete walkthrough for TikTok Uploader: installation, Setup Wizard, multi-account management, bulk scheduling, TikTok Library sync, CLI automation, and backups."
+    />
+    <meta name="twitter:image" content="https://tiktok-uploader.smurfiez.com/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="TikTok Uploader desktop app queue interface showing scheduled TikTok video uploads"
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "TechArticle",
+        "headline": "TikTok Uploader User Guide",
+        "description": "A complete walkthrough for TikTok Uploader, from fresh install and Setup Wizard to bulk scheduling, TikTok Studio library sync, and unattended CLI automation.",
+        "url": "https://tiktok-uploader.smurfiez.com/guide.html",
+        "image": "https://tiktok-uploader.smurfiez.com/og-image.png",
+        "dateModified": "2026-11-26",
+        "about": {
+          "@type": "SoftwareApplication",
+          "name": "TikTok Uploader",
+          "operatingSystem": "macOS, Windows, Linux"
+        },
+        "proficiencyLevel": "Beginner to Advanced"
+      }
+    </script>
+  </head>
+  <body id="top">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="index.html">
+          <img src="icon.svg" alt="" width="28" height="28" class="brand-logo" aria-hidden="true" />
+          <span class="brand-name">TikTok Uploader</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Primary">
+          <a href="index.html#features">Features</a>
+          <a href="index.html#workflows">How It Works</a>
+          <a href="index.html#scheduler">Scheduler</a>
+          <a href="index.html#privacy">Privacy</a>
+          <a href="index.html#download">Download</a>
+          <a href="guide.html" aria-current="page">User Guide</a>
+          <a href="help.html">Troubleshooting</a>
+          <a
+            class="nav-github"
+            href="https://github.com/smurfiez/tiktok-uploader"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 17 17 7M7 7h10v10" />
+            </svg>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <section class="doc-hero">
+        <div class="hero-glow hero-glow-cyan" aria-hidden="true"></div>
+        <div class="container doc-hero-inner">
+          <p class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            Documentation · Full Walkthrough
+          </p>
+          <h1>TikTok Uploader — User Guide</h1>
+          <p class="lead">
+            A complete walkthrough, from a fresh install to unattended uploads. Read the first three sections once; after
+            that, use this as a reference.
+          </p>
+          <div class="doc-meta-links">
+            <span>Fast answers, shortcuts &amp; troubleshooting live in <a href="help.html">Quick Help &amp; Troubleshooting</a>.</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="container doc-main">
+        <div class="doc-layout">
+          <aside class="doc-toc">
+            <nav aria-label="On this page">
+              <p class="doc-toc-title">On This Page</p>
+              <ol>
+                <li><a href="#overview">1. Overview &amp; requirements</a></li>
+                <li><a href="#installation">2. Installation &amp; first launch</a></li>
+                <li><a href="#first-time-setup">3. First-time setup</a></li>
+                <li><a href="#accounts">4. Managing accounts &amp; signing in</a></li>
+                <li><a href="#upload-queue">5. Building &amp; editing your upload queue</a></li>
+                <li><a href="#scheduling">6. Scheduling &amp; bulk staggering</a></li>
+                <li><a href="#running-uploads">7. Running uploads &amp; multi-account overview</a></li>
+                <li><a href="#tiktok-library">8. TikTok Library</a></li>
+                <li>
+                  <a href="#cli-automation">9. CLI &amp; unattended automation</a>
+                  <ul class="doc-toc-sub">
+                    <li><a href="#command-reference">Command reference</a></li>
+                    <li><a href="#upload-options">upload options</a></li>
+                    <li><a href="#json-output">--json output</a></li>
+                    <li><a href="#exit-codes">Exit codes</a></li>
+                    <li><a href="#cron">Cron (macOS / Linux)</a></li>
+                    <li><a href="#launchd">launchd (macOS)</a></li>
+                    <li><a href="#task-scheduler">Task Scheduler (Windows)</a></li>
+                    <li><a href="#concurrency-lock">Concurrency &amp; account.lock</a></li>
+                  </ul>
+                </li>
+                <li><a href="#data-directory">10. Data directory, privacy &amp; backups</a></li>
+              </ol>
+            </nav>
+          </aside>
+
+          <article class="doc-prose">
+            <!-- Section 1 -->
+            <section id="overview">
+              <h2>1. Overview &amp; requirements</h2>
+              <p>
+                TikTok Uploader drives <strong>your own installed browser</strong> to upload and schedule videos on
+                TikTok. There is a desktop app and a command-line tool, both built on the same engine.
+              </p>
+
+              <div class="table-card">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Capability</th>
+                      <th scope="col">Desktop app</th>
+                      <th scope="col">CLI (<code>tiktok-up</code>)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Best for</td>
+                      <td>Reviewing captions, dragging in folders, watching progress</td>
+                      <td>Cron jobs, scripts, servers</td>
+                    </tr>
+                    <tr>
+                      <td>Accounts</td>
+                      <td>Shared</td>
+                      <td>Shared — the same profile directory</td>
+                    </tr>
+                    <tr>
+                      <td>Data</td>
+                      <td>Same data directory</td>
+                      <td>Same data directory</td>
+                    </tr>
+                    <tr>
+                      <td>Output</td>
+                      <td>Visual queue, log drawer</td>
+                      <td>Text, or NDJSON with <code>--json</code></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <p>
+                A login in one is a login in the other: both open the same persistent browser profile per account. You
+                never copy a session between them.
+              </p>
+
+              <h3 id="requirements">Requirements</h3>
+              <ul>
+                <li>macOS, Windows or Linux (64-bit).</li>
+                <li>
+                  Chrome, Brave or Edge installed. No bundled Chromium is downloaded; the app launches your real browser
+                  binary, so the fingerprint matches what you use every day.
+                </li>
+                <li>Node.js 20+ — only for the CLI or for building from source.</li>
+                <li>A TikTok account you can sign in to. No TikTok API key, developer app or proxy is involved.</li>
+              </ul>
+
+              <h3 id="browser-discovery">Which browser it uses</h3>
+              <p>Discovery is automatic and ordered:</p>
+              <ol>
+                <li><code>CHROME_PATH</code> environment variable, if set.</li>
+                <li>The <strong>Browser path</strong> in Settings.</li>
+                <li>Google Chrome.</li>
+                <li>Brave.</li>
+                <li>Microsoft Edge.</li>
+                <li>Chromium (last resort).</li>
+              </ol>
+              <p>
+                Chrome wins even when Brave is also installed, so installing Brave never silently changes which browser
+                the app drives. If none is found when a run starts, the app shows a <strong>No browser found</strong>
+                dialog with <strong>Choose browser…</strong> (opens Settings) and <strong>Get Chrome</strong>.
+              </p>
+
+              <h3 id="one-profile">One account = one browser profile</h3>
+              <p>
+                Each account has its own cookies, local storage and queue under <code>profiles/&lt;accountId&gt;/</code>.
+                This is why two accounts can run at once, and why two processes must never share one account (see
+                <a href="#cli-automation">§9</a>).
+              </p>
+            </section>
+
+            <!-- Section 2 -->
+            <section id="installation">
+              <h2>2. Installation &amp; first launch</h2>
+
+              <h3 id="install-macos">macOS</h3>
+              <ol>
+                <li>
+                  Download the <code>.dmg</code> from
+                  <a href="https://github.com/smurfiez/tiktok-uploader/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+                  and drag <strong>TikTok Uploader</strong> into <strong>Applications</strong>.
+                </li>
+                <li>
+                  The build is not signed with a paid Apple certificate, so the first launch is blocked. In Finder,
+                  <strong>right-click the app → Open → Open</strong>. (Double-clicking only offers <em>Move to Trash</em>.)
+                </li>
+                <li>
+                  If macOS says the app <strong>"is damaged and can't be opened"</strong>, the download was quarantined.
+                  Clear the flag once, then launch normally (nothing is actually damaged):
+                </li>
+              </ol>
+
+              <div class="doc-code-card">
+                <div class="recipe-head">
+                  <span class="doc-code-label" id="lbl-macos-quarantine">macOS quarantine fix</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-macos-quarantine" aria-label="Copy macOS quarantine command">
+                      <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                      <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="lbl-macos-quarantine" tabindex="0"><code id="code-macos-quarantine">xattr -dr com.apple.quarantine "/Applications/TikTok Uploader.app"</code></pre>
+              </div>
+
+              <h3 id="install-windows">Windows</h3>
+              <ol>
+                <li>Download and run the <code>Setup … .exe</code> (NSIS installer).</li>
+                <li>
+                  SmartScreen may show <em>"Windows protected your PC"</em>. Click <strong>More info → Run anyway</strong>.
+                  The installer is unsigned, so this warning is expected once.
+                </li>
+              </ol>
+
+              <h3 id="install-linux">Linux</h3>
+              <p>
+                Published releases currently ship macOS and Windows builds only. The repo can build Linux installers with
+                electron-builder (<code>npm run dist:desktop</code> on Linux), which writes an <strong>AppImage</strong>
+                and a <strong>.deb</strong> to <code>packages/desktop/release</code>.
+              </p>
+
+              <div class="doc-code-card">
+                <div class="recipe-head">
+                  <span class="doc-code-label" id="lbl-linux-install">Linux AppImage &amp; .deb</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-linux-install" aria-label="Copy Linux install commands">
+                      <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                      <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="lbl-linux-install" tabindex="0"><code id="code-linux-install"># AppImage: make it executable, then run it (name varies)
+chmod +x ./*.AppImage
+./*.AppImage
+
+# Debian / Ubuntu
+sudo apt install ./&lt;built&gt;.deb</code></pre>
+              </div>
+              <p>
+                AppImage needs FUSE; if it refuses to start, install <code>libfuse2</code> or run with
+                <code>--appimage-extract-and-run</code>.
+              </p>
+
+              <h3 id="install-cli-source">CLI from source</h3>
+              <div class="doc-code-card">
+                <div class="recipe-head">
+                  <span class="doc-code-label" id="lbl-cli-source">Build &amp; link CLI</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-cli-source" aria-label="Copy CLI build commands">
+                      <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                      <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="lbl-cli-source" tabindex="0"><code id="code-cli-source">git clone https://github.com/smurfiez/tiktok-uploader.git
+cd tiktok-uploader
+npm install
+
+npm run build:cli        # compiles core first, then the CLI
+npm link packages/cli    # puts `tiktok-up` on your PATH
+tiktok-up --version</code></pre>
+              </div>
+              <p>
+                <code>npm run build:cli</code> order matters — the CLI loads <code>@tiktok-uploader/core</code> from its
+                compiled <code>dist/</code>. For the desktop app during development use <code>npm run dev:desktop</code>;
+                <code>npm run dist:desktop</code> builds an installer for the host OS into
+                <code>packages/desktop/release</code>.
+              </p>
+
+              <h3 id="first-launch">First launch</h3>
+              <p>
+                The app opens with an empty workspace. On a completely fresh install the <strong>Setup Wizard</strong>
+                starts automatically (next section). The CLI stays quiet until you run a command;
+                <code>tiktok-up init</code> walks you through the same setup.
+              </p>
+            </section>
+
+            <!-- Section 3 -->
+            <section id="first-time-setup">
+              <h2>3. First-time setup</h2>
+
+              <h3 id="setup-wizard">Desktop: the 4-step Setup Wizard</h3>
+              <p>
+                The wizard opens automatically when there are no accounts and it has not been completed or skipped
+                before. It is skippable at any step, and you can re-open it later from
+                <strong>Help → Setup Wizard</strong> or <strong>Settings → Re-run Setup Wizard</strong>.
+              </p>
+
+              <div class="table-card">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Step</th>
+                      <th scope="col">What you do</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>1. Browser</strong></td>
+                      <td>
+                        The wizard shows the browser it detected (<strong>Detected: Chrome</strong>) and its path. If
+                        nothing is found, use <strong>Get Chrome</strong>, <strong>Browse…</strong> to pick a binary, or
+                        <strong>Re-check</strong> after installing one; a failed check offers <strong>Re-check</strong>
+                        too. Pick System / Light / Dark under <strong>Appearance</strong>.
+                      </td>
+                    </tr>
+                    <tr>
+                      <td><strong>2. Account</strong></td>
+                      <td>
+                        Name the account (for example <code>Brand Main</code>). Optionally pick a <strong>Color accent
+                        (optional)</strong> and a <strong>Linked source folder (optional)</strong> — the folder the app
+                        will scan for new videos.
+                      </td>
+                    </tr>
+                    <tr>
+                      <td><strong>3. Sign In</strong></td>
+                      <td>
+                        Two cards: <strong>Sign In with Browser</strong> (badged <em>Recommended</em> — a real TikTok
+                        window opens; finish there, including QR, 2FA or a captcha) or <strong>Import Chrome
+                        Cookies</strong> → <strong>Import Cookies</strong> (paste a <code>sessionid</code>, JSON, or
+                        Netscape <code>.txt</code>). <strong>Skip for now</strong> moves on so you can stage videos
+                        first.
+                      </td>
+                    </tr>
+                    <tr>
+                      <td><strong>4. Defaults</strong></td>
+                      <td>
+                        <strong>Schedule horizon</strong> (<code>10 days — Standard</code> or
+                        <code>30 days — TikTok Studio</code>), <strong>Default visibility</strong>, <strong>Default
+                        AI-generated label</strong>, and <strong>Upload mode</strong> (the <em>Headless in
+                        background</em> toggle; off means show the browser while uploading). Finish with <strong>Add
+                        First Videos</strong>, <strong>Add Folder</strong>, or <strong>Go to Workspace</strong>.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <p>
+                Closing the wizard with <code>Esc</code>, <strong>×</strong> or <strong>Skip setup</strong> counts as
+                done — it will not nag on every launch, and a toast points you at <strong>Settings → Re-run Setup
+                Wizard</strong>. Re-running it edits the current account instead of creating a second one. Existing
+                users upgrading from an older version never see it automatically.
+              </p>
+
+              <h3 id="cli-init">CLI: <code>tiktok-up init</code></h3>
+              <p><code>init</code> asks the same questions in the terminal. It needs a real TTY.</p>
+
+              <div class="doc-code-card">
+                <div class="recipe-head">
+                  <span class="doc-code-label" id="lbl-cli-init">Interactive setup</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-cli-init" aria-label="Copy tiktok-up init command">
+                      <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                      <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="lbl-cli-init" tabindex="0"><code id="code-cli-init">tiktok-up init</code></pre>
+              </div>
+
+              <p>It prints:</p>
+              <ul>
+                <li>the data directory and whether it is writable,</li>
+                <li>the browser it detected (or how to set <code>CHROME_PATH</code>),</li>
+                <li>prompts for an account id (defaulting to <code>settings.defaultAccount</code>, initially <code>main</code>) and a label <code>[Main]</code>,</li>
+                <li>prompts for the horizon <code>10</code> or <code>30</code> and AI label <code>y</code>/<code>n</code>,</li>
+                <li>offers to sign in now (<code>Y/n</code>),</li>
+                <li>finishes with a ready-to-run example.</li>
+              </ul>
+
+              <p>In a non-interactive shell (cron, CI, piped output) it prints the equivalent commands and exits with code <code>2</code>:</p>
+              <pre role="region" aria-label="Non-interactive setup commands" tabindex="0"><code>tiktok-up accounts add main
+tiktok-up login --account main
+tiktok-up upload ./clips --dry-run</code></pre>
+
+              <h3 id="in-app-help-center">In-app Help Center</h3>
+              <p>The same key answers are inside the app, offline:</p>
+              <ul>
+                <li><strong>Help</strong> at the bottom of the sidebar, <code>F1</code>, or <code>Cmd/Ctrl+/</code>.</li>
+                <li>
+                  Native menu: <strong>Help → Quick Help &amp; Shortcuts</strong> (<code>F1</code>), <strong>Setup
+                  Wizard</strong>, <strong>Settings…</strong>, <strong>Open Data Folder</strong>, <strong>User Guide
+                  (GitHub)</strong>.
+                </li>
+              </ul>
+              <p>
+                The dialog has a search box and four tabs: <strong>Quick Start</strong>, <strong>Scheduling &amp;
+                Rules</strong>, <strong>Troubleshooting</strong>, and <strong>Shortcuts &amp; System Info</strong>.
+                Search filters every tab at once, so typing <code>captcha</code>, <code>jitter</code> or
+                <code>locked</code> jumps straight to the matching card.
+              </p>
+              <p>
+                <strong>Shortcuts &amp; System Info</strong> also shows the app version, OS, detected browser and data
+                directory, with <strong>Open Folder</strong>, <strong>Copy Path</strong>, <strong>Copy
+                Diagnostics</strong> (all of the above as text, for a bug report) and <strong>User Guide on
+                GitHub</strong>. Cards in <strong>Troubleshooting</strong> carry an action button where one helps —
+                <strong>Open Settings</strong>, <strong>Open Data Folder</strong>, or <strong>Run Setup Wizard</strong>.
+                Small <strong>?</strong> buttons next to the schedule and account fields open the matching tab directly.
+              </p>
+            </section>
+
+            <!-- Section 4 -->
+            <section id="accounts">
+              <h2>4. Managing accounts &amp; signing in</h2>
+
+              <h3 id="managing-accounts">Adding, labeling, grouping, coloring, deleting</h3>
+              <p>
+                <strong>Desktop.</strong> Click <strong>+</strong> next to <strong>ACCOUNTS</strong> in the sidebar,
+                type a name, and press <strong>Add account</strong>. The app creates an internal id from the name
+                (<code>Brand Main</code> → <code>brand-main</code>); the id names the profile folder and never changes
+                when you rename the account later.
+              </p>
+              <p><strong>CLI.</strong></p>
+              <div class="doc-code-card">
+                <div class="recipe-head">
+                  <span class="doc-code-label" id="lbl-accounts-cli">Account commands</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-accounts-cli" aria-label="Copy account management commands">
+                      <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                      <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="lbl-accounts-cli" tabindex="0"><code id="code-accounts-cli">tiktok-up accounts add main --label "Brand Main"
+tiktok-up accounts list
+tiktok-up accounts label main "Brand Main EU"
+tiktok-up accounts remove old-account</code></pre>
+              </div>
+              <p>
+                <code>accounts add</code> takes the <strong>id</strong> (letters, digits, dot, dash, underscore; max 64
+                characters). <code>accounts label</code> changes only the display name.
+              </p>
+              <p><strong>Edit</strong> (sidebar, or <strong>Edit</strong> in the All Accounts table) opens <strong>Account Settings</strong>:</p>
+              <ul>
+                <li><strong>Account name</strong> — the display label.</li>
+                <li><strong>Group / tag</strong> — free text such as <code>Clients</code> or <code>Personal</code>. Groups become filter pills on the All Accounts overview.</li>
+                <li><strong>Color accent</strong> — one of six colors shown next to the account in the sidebar.</li>
+                <li><strong>Linked source folder</strong> — see below.</li>
+                <li><strong>Include subfolders</strong> — Inherit / Yes / No.</li>
+                <li><strong>Per-account defaults</strong> — default visibility, default AI label, schedule horizon (Inherit / 10 days / 30 days), and default bulk values (<code>12h</code>, <code>15m</code>, <code>09:00-21:00</code>).</li>
+              </ul>
+              <p>
+                <strong>Delete</strong> removes the account, its browser profile, cookies and queue from this computer. It
+                cannot be undone, and the app asks first.
+              </p>
+
+              <h3 id="sign-in-browser">Method A — Sign In (recommended)</h3>
+              <p>
+                Select the account and click <strong>Sign In</strong> (sidebar, or the signed-out banner under the
+                workspace tabs).
+              </p>
+              <p>
+                A visible browser window opens on TikTok's login page. Sign in however you normally do — password, QR from
+                your phone, 2FA. The app polls for the session cookie and closes the window once you are in, then the
+                account chip turns green. You have up to 10 minutes. Closing the window early cancels the login.
+              </p>
+              <p>The same thing from the CLI:</p>
+              <pre role="region" aria-label="CLI browser login" tabindex="0"><code>tiktok-up login --account main</code></pre>
+
+              <h3 id="import-cookies">Method B — Import Chrome cookies</h3>
+              <p>
+                Use this when a browser window is inconvenient, or to copy a session you already have. Open the
+                account's <strong>Cookies</strong> button (or <strong>Import Chrome Cookies</strong>).
+              </p>
+              <p>Two tabs:</p>
+              <p><strong>Chrome DevTools</strong> — fastest, no extension.</p>
+              <ol>
+                <li>Open <code>tiktok.com</code> in Chrome and make sure you are signed in.</li>
+                <li>Open DevTools: <code>Cmd</code> + <code>Option</code> + <code>I</code> on macOS, <code>F12</code> on Windows/Linux.</li>
+                <li>Go to <strong>Application → Cookies → https://www.tiktok.com</strong>.</li>
+                <li>Copy the <strong>Value</strong> of the cookie named <code>sessionid</code>.</li>
+                <li>Paste it into the box and click <strong>Import &amp; Verify</strong>.</li>
+              </ol>
+              <p><strong>Chrome Extension</strong> — Cookie-Editor or <em>Get cookies.txt LOCALLY</em>.</p>
+              <ol>
+                <li>While signed in to <code>tiktok.com</code>, open the extension.</li>
+                <li>Export as <strong>JSON</strong> (Cookie-Editor) or <strong>Netscape <code>.txt</code></strong>.</li>
+                <li>Paste the export, or click <strong>Import from File (.txt / .json)</strong>.</li>
+              </ol>
+              <p>
+                The box auto-detects the format and shows a badge (<code>JSON cookies</code>, <code>Netscape
+                cookies.txt</code>, <code>Cookie header</code>, <code>sessionid token</code>). The app
+                <strong>verifies</strong> the cookies against TikTok before replacing a working session; if they are
+                rejected, your previous session is kept and you get an error explaining what to check.
+              </p>
+              <p>
+                <strong>Export</strong> writes the account's current cookies to a Netscape file you can back up or carry
+                to another machine.
+              </p>
+              <p>
+                CLI equivalents — <code>cookies import</code> accepts the same formats (JSON export, a
+                <code>Cookie:</code> header, a bare <code>sessionid</code>, or a Netscape <code>.txt</code>) and rejects
+                a file that has no <code>sessionid</code>. Add <code>--verify</code> to launch the browser and confirm
+                TikTok accepts the session; it exits <code>3</code> when the session is rejected, or <code>4</code> when
+                the account profile is busy:
+              </p>
+              <div class="doc-code-card">
+                <div class="recipe-head">
+                  <span class="doc-code-label" id="lbl-cookies-cli">Cookie import &amp; export</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-cookies-cli" aria-label="Copy cookie CLI commands">
+                      <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                      <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="lbl-cookies-cli" tabindex="0"><code id="code-cookies-cli">tiktok-up cookies import cookies.json --account main --verify
+tiktok-up cookies import sessionid.txt --account main
+tiktok-up cookies export /tmp/main-cookies.txt --account main</code></pre>
+              </div>
+
+              <h3 id="session-drops">When the session drops</h3>
+              <p>
+                If the open account is signed out, a dismissible banner appears below the workspace tabs: <em>"This
+                account isn't signed in to TikTok yet."</em> with <strong>Sign In</strong> and <strong>Import Chrome
+                Cookies</strong>.
+              </p>
+              <p>
+                The account chip in the workspace header (<em>Signed in</em> / <em>Not signed in</em>) is also a button
+                — click it to <strong>re-check the session</strong> right away. The app otherwise reuses a check made in
+                the last five minutes, so this is the way to confirm a login you just completed elsewhere.
+              </p>
+
+              <h3 id="linked-folders">Linked source folders</h3>
+              <p>A linked folder turns "find the new videos" into one click.</p>
+              <ol>
+                <li><strong>Edit</strong> the account → <strong>Linked source folder</strong> → <strong>Browse</strong>.</li>
+                <li>Choose the folder your editor or recorder drops files into.</li>
+                <li>Decide whether <strong>Include subfolders</strong> applies.</li>
+                <li>In the Queue tab, click <strong>Scan Folder</strong> — new videos are added, ones already in the queue are skipped.</li>
+              </ol>
+              <p>
+                The <strong>Subfolders</strong> pill in the queue toolbar toggles the same setting for the current
+                account; if the account has no explicit value it edits the global default.
+              </p>
+
+              <h3 id="global-settings">Global Settings</h3>
+              <p>
+                Sidebar <strong>Settings</strong> (or <code>Cmd/Ctrl+,</code>, or <strong>Help → Settings…</strong>)
+                holds defaults that apply to every account. Some can be overridden per account in <strong>Account
+                Settings</strong>.
+              </p>
+              <ul>
+                <li><strong>Appearance</strong> — System / Light / Dark.</li>
+                <li><strong>Run headless</strong> — the default upload mode.</li>
+                <li>
+                  <strong>Browser path</strong> — empty means auto-detect. <strong>Browse…</strong> picks a binary and
+                  the line underneath reports <strong>Detected: Chrome</strong>, or <strong>No browser detected</strong>.
+                  A path that cannot be launched also shows <strong>Configured browser not found: &lt;path&gt;</strong>.
+                </li>
+                <li>
+                  <strong>Data folder</strong> — <strong>Open Data Folder</strong> opens the data directory
+                  (<code>settings.json</code>, <code>accounts.json</code>, and the <code>profiles/</code> tree with each
+                  queue, screenshots and cached covers) in Finder/Explorer.
+                </li>
+                <li><strong>Schedule horizon</strong>, <strong>Include subfolders by default</strong>, <strong>Max parallel accounts</strong> (1–4), <strong>Default visibility</strong>, <strong>Default AI label</strong>.</li>
+                <li><strong>Setup</strong> — <strong>Re-run Setup Wizard</strong>.</li>
+              </ul>
+            </section>
+
+            <!-- Section 5 -->
+            <section id="upload-queue">
+              <h2>5. Building &amp; editing your upload queue</h2>
+
+              <h3 id="getting-videos-in">Getting videos in</h3>
+              <div class="table-card">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Action</th>
+                      <th scope="col">Result</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Drop files or a folder anywhere on the window</td>
+                      <td>Added to the current account's queue</td>
+                    </tr>
+                    <tr>
+                      <td>Drop onto an account in the sidebar</td>
+                      <td>Added to <em>that</em> account's queue, even if it isn't open</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Add Videos</strong></td>
+                      <td>File picker, multi-select</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Add Folder</strong></td>
+                      <td>Folder picker; respects the <strong>Subfolders</strong> toggle</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Scan Folder</strong></td>
+                      <td>Re-reads the linked source folder and adds only new files</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>
+                Duplicates are filtered by absolute path, so dropping the same folder twice is safe. Supported
+                extensions: <code>mp4</code>, <code>mov</code>, <code>avi</code>, <code>wmv</code>, <code>flv</code>,
+                <code>webm</code>, <code>mkv</code>, <code>m4v</code>, <code>3gp</code>, <code>3g2</code>,
+                <code>gif</code>. Empty files and unreadable paths are ignored.
+              </p>
+
+              <h3 id="captions">How captions are chosen</h3>
+              <ol>
+                <li>
+                  If a <strong><code>&lt;video&gt;.txt</code> sidecar</strong> exists next to the video, its trimmed
+                  contents become the caption. <code>clip.mp4</code> + <code>clip.txt</code> → caption from
+                  <code>clip.txt</code>.
+                </li>
+                <li>
+                  Otherwise the <strong>filename</strong> is used, cleaned up: TikTok's render prefix
+                  (<code>26-11-01_abcdefghijk_</code>) is stripped and underscores become spaces.
+                  <code>26-11-01_abcdefghijk_my_dance.mp4</code> → <code>my dance</code>.
+                </li>
+              </ol>
+              <p>
+                Rows whose caption came from a sidecar show a small <strong>TXT</strong> pill in the caption meta line,
+                so you can trust that the file was picked up. Edit any caption inline; the pill reflects where it
+                started, not a lock.
+              </p>
+              <p>
+                CLI users who prefer empty captions when there is no sidecar can pass
+                <code>--no-filename-caption</code>.
+              </p>
+              <p>
+                <strong>Length.</strong> The feed preview truncates around <strong>150 characters</strong> — the counter
+                switches to an amber <em>Over preview limit</em> badge. TikTok's hard cap is <strong>2,200</strong>;
+                above that the row shows <em>Over hard limit</em> and the Run button refuses to start until you shorten
+                it.
+              </p>
+              <p>
+                <strong>Hashtags and mentions.</strong> Type <code>#fyp</code> or <code>@brand</code> straight into the
+                caption. They are inserted as you type and become links on TikTok's side. The app does not rewrite them.
+              </p>
+
+              <h3 id="per-row-settings">Per-row settings</h3>
+              <p>Each row has:</p>
+              <ul>
+                <li><strong>Visibility</strong> — Everyone, Friends, or Private (<em>Only me</em>).</li>
+                <li><strong>Draft</strong> — save to TikTok drafts instead of publishing.</li>
+                <li><strong>AI</strong> — mark the video as AI-generated (default from Settings/account).</li>
+                <li><strong>Comment</strong>, <strong>Duet</strong>, <strong>Stitch</strong> — allow or block those interactions.</li>
+                <li><strong>Schedule</strong> — date and time, or empty to post immediately.</li>
+              </ul>
+              <p>
+                Draft and Private rows cannot be scheduled: choosing either clears the schedule and disables the picker.
+                Private is <em>Only me</em> visibility, not "post later".
+              </p>
+
+              <h3 id="bulk-edit-reorder">Multi-select, bulk edit, reordering</h3>
+              <ul>
+                <li>
+                  The checkbox column selects rows; the header checkbox selects all (and shows an indeterminate state for
+                  a partial selection).
+                </li>
+                <li>
+                  With one or more rows selected, a compact bar appears above the table: <strong>Visibility</strong>,
+                  flag toggles (<strong>AI</strong>, <strong>Draft</strong>, <strong>Comment</strong>,
+                  <strong>Duet</strong>, <strong>Stitch</strong>), <strong>Append Hashtags…</strong> (adds
+                  <code>#fyp #brand</code> once, skipping tags already present, never past 2,200 characters),
+                  <strong>Clear Schedules</strong>, <strong>Copy to Accounts</strong>, and <strong>Remove
+                  Selected</strong>.
+                </li>
+                <li>
+                  Use the up/down controls on a row to change upload order before running <strong>Bulk Schedule</strong>
+                  — slots are assigned top to bottom.
+                </li>
+              </ul>
+              <p>
+                <strong>Copy to Accounts</strong> (the copy icon on a row, or the bulk action) sends a copy of the row
+                to other accounts, with an option to keep its schedule. Accounts that already have that video queued are
+                skipped.
+              </p>
+            </section>
+
+            <!-- Section 6 -->
+            <section id="scheduling">
+              <h2>6. Scheduling &amp; bulk staggering</h2>
+
+              <h3 id="scheduling-meaning">What "scheduling" actually means here</h3>
+              <p>
+                The app uploads each video <strong>now</strong> and sets TikTok's own publish time during that upload.
+                It does not leave work for later on your computer.
+              </p>
+              <p>So:</p>
+              <ul>
+                <li>A run must happen <strong>before</strong> the earliest slot. The app requires at least <strong>20 minutes</strong> of lead time.</li>
+                <li>Once TikTok has the video and the time, TikTok publishes it even if your computer is off.</li>
+                <li>If you stop a run early, the remaining rows are marked <strong>Skipped</strong> and nothing was scheduled for them.</li>
+              </ul>
+
+              <h3 id="tiktok-rules">TikTok's rules (enforced by the app before it starts)</h3>
+              <div class="table-card">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Rule</th>
+                      <th scope="col">Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Time grid</td>
+                      <td>Slots are rounded up to the next <strong>5-minute</strong> mark</td>
+                    </tr>
+                    <tr>
+                      <td>Lead time</td>
+                      <td>At least <strong>20 minutes</strong> from now</td>
+                    </tr>
+                    <tr>
+                      <td>Horizon</td>
+                      <td><strong>10 days</strong> by default; <strong>30 days</strong> for TikTok Studio accounts</td>
+                    </tr>
+                    <tr>
+                      <td>Drafts</td>
+                      <td>Cannot be scheduled</td>
+                    </tr>
+                    <tr>
+                      <td>Private (<em>Only me</em>)</td>
+                      <td>Cannot be scheduled</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>
+                A row that breaks a rule shows a badge: <em>Must be at least 20 min ahead</em>, <em>Exceeds 10-day
+                limit</em>, or <em>Will round to 5-min mark</em>.
+              </p>
+
+              <h3 id="bulk-schedule">Bulk Schedule</h3>
+              <p>
+                Open <strong>Bulk Schedule</strong> from the queue toolbar (or <code>Cmd/Ctrl+B</code> when there are
+                schedulable rows). It has four fields and a live preview:
+              </p>
+              <div class="table-card">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Field</th>
+                      <th scope="col">Format</th>
+                      <th scope="col">Example</th>
+                      <th scope="col">Meaning</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Start</strong></td>
+                      <td>date + time picker</td>
+                      <td>tomorrow 18:00</td>
+                      <td>First slot</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Every</strong></td>
+                      <td><code>&lt;number&gt;&lt;s|m|h|d&gt;</code></td>
+                      <td><code>12h</code>, <code>1d</code>, <code>90m</code></td>
+                      <td>Spacing between slots</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Jitter</strong></td>
+                      <td>same duration format</td>
+                      <td><code>15m</code></td>
+                      <td>Random ± offset per slot</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Quiet window</strong></td>
+                      <td><code>hh:mm-hh:mm</code></td>
+                      <td><code>09:00-21:00</code></td>
+                      <td>Allowed posting hours</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>
+                Presets for <strong>6h</strong>, <strong>12h</strong>, <strong>1d</strong>, <strong>2d</strong> fill
+                the interval. The minimum interval is <strong>5m</strong>, so every slot can land on the grid. Draft and
+                Private rows are skipped, and any schedule on them is cleared.
+              </p>
+              <p>Concrete examples:</p>
+              <pre role="region" aria-label="Bulk schedule examples" tabindex="0"><code>start 18:00, every 12h, jitter 15m, window 09:00-21:00
+  → 18:00 (±15m), then ~09:00 next day, then ~18:00, ...
+
+start 2026-12-01 10:00, every 2d, no window
+  → 1 Dec 10:00, 3 Dec 10:00, 5 Dec 10:00, ...
+
+start 22:30, every 30m, window 22:00-02:00   (wraps midnight)
+  → 22:30, 23:00, 23:30, 00:00, 00:30, ...</code></pre>
+              <p>
+                <strong>Jitter</strong> picks a random offset up to ± the value, then rounds up to the next 5-minute mark.
+                It can move a slot slightly <em>before</em> <code>start</code>, which is why the first slot should not be
+                too close to the 20-minute minimum.
+              </p>
+              <p>
+                <strong>Window</strong> moves any slot that lands outside the allowed hours to the next opening: a slot
+                before the window moves to the window's start the same day; a slot after it moves to the start the next
+                day. Overnight windows such as <code>22:00-02:00</code> wrap correctly.
+              </p>
+              <p>
+                Applying writes the previewed timestamps into the rows. You can still edit any row's date/time
+                afterwards.
+              </p>
+
+              <h3 id="fixing-expired-schedules">Fixing expired schedules</h3>
+              <p>
+                A queue that sat overnight can contain slots that are now too close — or in the past. The app flags them
+                with the red <em>Must be at least 20 min ahead</em> badge and shows a warning bar above the queue and in
+                the Run confirmation.
+              </p>
+              <p>
+                Click <strong>Fix Invalid Schedules</strong>. Starting at <strong>now + 30 minutes</strong>, rounded to
+                the 5-minute grid, each invalid pending/failed row gets a fresh slot one interval apart (the account's
+                default <code>every</code>, or <code>12h</code>). Rows with a valid schedule are left untouched, and
+                finished rows are never moved. If the horizon is too short to fit them all, the rest keep their warning
+                badge and a toast tells you. You can also fix rows by hand: clear the schedule to post now, or pick a
+                new time.
+              </p>
+            </section>
+
+            <!-- Section 7 -->
+            <section id="running-uploads">
+              <h2>7. Running uploads &amp; multi-account overview</h2>
+
+              <h3 id="starting-a-run">Starting a run</h3>
+              <ol>
+                <li>Set <strong>Show browser</strong> if you want to watch. Off means headless (the default).</li>
+                <li>Click <strong>Run (n)</strong>.</li>
+                <li>
+                  The <strong>Start upload queue</strong> dialog summarises the batch: account, number of jobs, schedule
+                  span, visibility mix, empty captions, and mode. Warnings list empty captions, invalid schedules, or a
+                  signed-out account. A caption over 2,200 characters blocks the run.
+                </li>
+                <li>Confirm with <strong>Run n job(s)</strong>.</li>
+              </ol>
+              <p>
+                While the queue runs you get a progress bar, live status per row (Pending → Running → Done / Failed /
+                Skipped), toasts, and log lines.
+              </p>
+              <p>
+                <strong>Stop</strong> asks the engine to stop. The button shows <strong>Stopping…</strong> and the
+                in-flight video finishes before the batch ends; remaining pending rows become <strong>Skipped</strong>.
+                The account stays marked busy until the browser releases its lock.
+              </p>
+
+              <h3 id="when-something-fails">When something fails</h3>
+              <ul>
+                <li>The row shows the error text.</li>
+                <li>
+                  A <strong>full-page screenshot</strong> of the failed state is saved to
+                  <code>profiles/&lt;accountId&gt;/failures/</code>, and the row links to it (click to reveal in
+                  Finder/Explorer). Only the 30 most recent screenshots are kept.
+                </li>
+                <li>
+                  <strong>Retry Failed</strong> resets failed rows to Pending and re-opens the Run dialog. A row that
+                  failed on a captcha, login redirect or expired session shows <strong>Retry with browser
+                  visible</strong>: it opens the sign-in window first, then retries that row.
+                </li>
+                <li>A run that lost the browser relaunches once automatically.</li>
+              </ul>
+              <p>
+                Failures caused by a signed-out session raise a toast and stop the batch; nothing else in the queue is
+                attempted until you sign in again.
+              </p>
+
+              <h3 id="completed-tab">Completed tab</h3>
+              <p>Finished and skipped rows move to <strong>Completed</strong>. From there you can:</p>
+              <ul>
+                <li><strong>Re-queue</strong> a row (back to Queue as Pending, keeping its caption/settings),</li>
+                <li><strong>Remove</strong> one row,</li>
+                <li><strong>Clear All Completed</strong> (only affects finished/skipped rows).</li>
+              </ul>
+
+              <h3 id="all-accounts-overview">All Accounts overview</h3>
+              <p><code>Cmd/Ctrl+0</code>, or <strong>All Accounts</strong> at the top of the sidebar.</p>
+              <ul>
+                <li>
+                  <strong>KPI cards</strong> — Accounts (and how many are signed in), Pending Videos (pending + failed),
+                  Currently Running, Needs Attention (failed or signed out).
+                </li>
+                <li><strong>Group pills</strong> — filter the table by the group tags set in Account Settings.</li>
+                <li>
+                  <strong>Table</strong> — session state with "checked 3m ago", queue pills (pending / scheduled / failed /
+                  done), next slot, and per-account <strong>Open</strong>, <strong>Run</strong>, <strong>Stop</strong>,
+                  <strong>Cookies</strong>, <strong>Edit</strong>.
+                </li>
+                <li><strong>Check All Sessions</strong> — re-verifies every unlocked account in sequence.</li>
+                <li>
+                  <strong>Run All Ready</strong> — starts every signed-in, unlocked account that has pending or failed
+                  work. A confirmation shows how many accounts and videos.
+                </li>
+                <li>
+                  <strong>Cancel</strong> on a <strong>Queued</strong> account removes it from the waiting line before it
+                  starts.
+                </li>
+              </ul>
+              <p>
+                <strong>Parallelism.</strong> At most <code>maxConcurrentAccounts</code> queues run at once (Settings,
+                default <strong>2</strong>, choices 1–4). Accounts beyond the cap are <strong>Queued</strong> and start
+                automatically as slots free up. Stop a running account and the next queued one drains in. Different
+                accounts are safe in parallel because each has its own browser profile; the same account is never opened
+                twice.
+              </p>
+            </section>
+
+            <!-- Section 8 -->
+            <section id="tiktok-library">
+              <h2>8. TikTok Library</h2>
+              <p>The <strong>TikTok Library</strong> tab reads what is already on the selected account.</p>
+              <ol>
+                <li>Select an account and open the tab.</li>
+                <li>Click <strong>Sync Videos</strong> (or <strong>Sync My TikTok Videos</strong> the first time).</li>
+                <li>
+                  The app opens TikTok Studio, prefers its item-list JSON response, and falls back to reading the page.
+                  Published, scheduled, draft and private posts come back with caption, date, duration, views, likes and
+                  comments.
+                </li>
+              </ol>
+              <ul>
+                <li><strong>Filter pills</strong> — All / Published / Scheduled / Private / Draft, each with a count.</li>
+                <li><strong>Search</strong> — filters by caption text.</li>
+                <li><strong>Load more</strong> — appears when more items exist; each click asks for another 50.</li>
+                <li><strong>Open on TikTok</strong> — opens the post; <strong>Open Studio</strong> opens TikTok Studio.</li>
+                <li>
+                  <strong>Posters</strong> are downloaded once during sync and cached locally in
+                  <code>profiles/&lt;accountId&gt;/covers/</code>. TikTok's CDN rejects requests without the browser
+                  session, so they are served to the app from disk on later visits; a repeat sync skips covers it
+                  already has.
+                </li>
+              </ul>
+              <p>
+                The last sync is stored in <code>library.json</code>, so the tab opens instantly with the previous results
+                and a "Synced 4h ago" note. Syncing needs a signed-in account and the profile lock (it will not run while
+                an upload owns the account).
+              </p>
+            </section>
+
+            <!-- Section 9 -->
+            <section id="cli-automation">
+              <h2>9. CLI &amp; unattended automation</h2>
+
+              <h3 id="command-reference">Command reference</h3>
+              <div class="doc-code-card">
+                <div class="recipe-head">
+                  <span class="doc-code-label" id="lbl-cli-help">CLI help</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-cli-help" aria-label="Copy CLI help commands">
+                      <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                      <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="lbl-cli-help" tabindex="0"><code id="code-cli-help">tiktok-up --help
+tiktok-up &lt;command&gt; --help</code></pre>
+              </div>
+              <p>
+                The root help ends with copy-pasteable examples (<code>init</code>, <code>login</code>,
+                <code>upload --dry-run</code>, a scheduled upload, <code>cookies import --verify</code>,
+                <code>doctor</code>), and <code>login</code>, <code>upload</code>, <code>cookies</code>,
+                <code>queue</code> and <code>doctor</code> each add their own.
+              </p>
+
+              <div class="table-card">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Command</th>
+                      <th scope="col">What it does</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code>accounts list [--json]</code></td>
+                      <td>List accounts (<code>id&lt;TAB&gt;label</code>)</td>
+                    </tr>
+                    <tr>
+                      <td><code>accounts add &lt;id&gt; [--label &lt;label&gt;]</code></td>
+                      <td>Create an account profile</td>
+                    </tr>
+                    <tr>
+                      <td><code>accounts label &lt;id&gt; &lt;label&gt;</code></td>
+                      <td>Rename the display label; the id stays</td>
+                    </tr>
+                    <tr>
+                      <td><code>accounts remove &lt;id&gt;</code></td>
+                      <td>Delete the account and its profile</td>
+                    </tr>
+                    <tr>
+                      <td><code>login [--account &lt;id&gt;]</code></td>
+                      <td>Open a headed browser and wait for a real sign-in</td>
+                    </tr>
+                    <tr>
+                      <td><code>auth status [--account &lt;id&gt;] [--json]</code></td>
+                      <td>Check the session; exit <code>3</code> when signed out</td>
+                    </tr>
+                    <tr>
+                      <td><code>cookies import &lt;file&gt; [--account &lt;id&gt;] [--verify]</code></td>
+                      <td>Load cookies in any supported format (JSON, <code>Cookie:</code> header, <code>sessionid</code>, Netscape) and optionally verify</td>
+                    </tr>
+                    <tr>
+                      <td><code>cookies export &lt;file&gt; [--account &lt;id&gt;]</code></td>
+                      <td>Write the account's cookies out</td>
+                    </tr>
+                    <tr>
+                      <td><code>upload &lt;paths...&gt; [options]</code></td>
+                      <td>Upload files and/or directories</td>
+                    </tr>
+                    <tr>
+                      <td><code>queue status [--account &lt;id&gt;] [--json]</code></td>
+                      <td>Show the persisted queue</td>
+                    </tr>
+                    <tr>
+                      <td><code>queue retry-failed [--account &lt;id&gt;] [--headed]</code></td>
+                      <td>Reset failures and run</td>
+                    </tr>
+                    <tr>
+                      <td><code>queue clear [--account &lt;id&gt;] [--completed-only]</code></td>
+                      <td>Delete the queue (or its finished rows)</td>
+                    </tr>
+                    <tr>
+                      <td><code>doctor [--account &lt;id&gt;]</code></td>
+                      <td>Check data dir, browser, session, upload selectors</td>
+                    </tr>
+                    <tr>
+                      <td><code>init</code></td>
+                      <td>Interactive first-run setup (TTY only)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>
+                Every command that touches an account accepts <code>--account &lt;id&gt;</code>; otherwise it uses
+                <code>settings.defaultAccount</code> (initially <code>main</code>).
+              </p>
+
+              <h3 id="upload-options"><code>upload</code> options</h3>
+              <div class="table-card">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Option</th>
+                      <th scope="col">Meaning</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code>--account &lt;id&gt;</code></td>
+                      <td>Target account</td>
+                    </tr>
+                    <tr>
+                      <td><code>--start &lt;when&gt;</code></td>
+                      <td>First slot: ISO, <code>2026-12-01 18:00</code>, <code>today 18:00</code>, <code>tomorrow 18:00</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>--every &lt;duration&gt;</code></td>
+                      <td>Spacing: <code>30m</code>, <code>12h</code>, <code>1d</code> — must be used with <code>--start</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>--jitter &lt;duration&gt;</code></td>
+                      <td>Random ± offset per slot</td>
+                    </tr>
+                    <tr>
+                      <td><code>--window &lt;hh:mm-hh:mm&gt;</code></td>
+                      <td>Allowed hours, may wrap midnight</td>
+                    </tr>
+                    <tr>
+                      <td><code>--visibility &lt;level&gt;</code></td>
+                      <td><code>everyone</code>, <code>friends</code>, <code>private</code> (default from Settings)</td>
+                    </tr>
+                    <tr>
+                      <td><code>--draft</code></td>
+                      <td>Save as a draft; cannot be combined with scheduling</td>
+                    </tr>
+                    <tr>
+                      <td><code>--ai-label</code> / <code>--no-ai-label</code></td>
+                      <td>Force the AI-generated marker</td>
+                    </tr>
+                    <tr>
+                      <td><code>--no-filename-caption</code></td>
+                      <td>Empty caption when there is no <code>.txt</code> sidecar</td>
+                    </tr>
+                    <tr>
+                      <td><code>--headed</code></td>
+                      <td>Show the browser window</td>
+                    </tr>
+                    <tr>
+                      <td><code>--dry-run</code></td>
+                      <td>Print the resolved plan; no browser, nothing uploaded</td>
+                    </tr>
+                    <tr>
+                      <td><code>--json</code></td>
+                      <td>NDJSON on stdout</td>
+                    </tr>
+                    <tr>
+                      <td><code>--max-schedule-days &lt;n&gt;</code></td>
+                      <td>Horizon override, 1–30 (default from settings)</td>
+                    </tr>
+                    <tr>
+                      <td><code>-r</code>, <code>--recursive</code></td>
+                      <td>Include videos in subfolders</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>
+                Directories are scanned for supported videos. Without <code>--start</code>/<code>--every</code>, videos
+                post immediately. <code>--start</code> without <code>--every</code> (or the reverse) is an error.
+              </p>
+              <p>Always start with a dry run:</p>
+              <div class="doc-code-card">
+                <div class="recipe-head">
+                  <span class="doc-code-label" id="lbl-dry-run">Dry-run upload plan</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-dry-run" aria-label="Copy dry-run upload command">
+                      <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                      <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="lbl-dry-run" tabindex="0"><code id="code-dry-run">tiktok-up upload ./clips --account main \
+  --start "tomorrow 18:00" --every 12h --jitter 15m --window "09:00-21:00" \
+  --dry-run</code></pre>
+              </div>
+              <pre role="region" aria-label="Sample dry-run output" tabindex="0"><code>Plan for "main": 6 video(s)
+  /Users/me/clips/a.mp4 -&gt; 2026-11-27T18:00:00.000Z (everyone)
+  /Users/me/clips/b.mp4 -&gt; 2026-11-28T09:00:00.000Z (everyone)
+  ...</code></pre>
+              <p>Times print as UTC ISO strings; the desktop app shows them in your local timezone. Then drop <code>--dry-run</code>.</p>
+
+              <h3 id="json-output"><code>--json</code> output</h3>
+              <p>
+                With <code>--json</code>, stdout carries <strong>one JSON object per line</strong> (NDJSON) and human
+                progress goes to stderr, so a cron job can log the two separately. Every line has a <code>ts</code>
+                timestamp.
+              </p>
+              <div class="table-card">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col"><code>event</code></th>
+                      <th scope="col">Fields</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code>plan</code></td>
+                      <td><code>account</code>, <code>total</code>, <code>visibility</code>, <code>draft</code>, <code>jobs[{file,schedule,visibility,draft}]</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>batch_start</code></td>
+                      <td><code>account</code>, <code>total</code>, <code>headless</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>job_stage</code></td>
+                      <td><code>jobId</code>, <code>file</code>, <code>stage</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>job_status</code></td>
+                      <td><code>jobId</code>, <code>file</code>, <code>status</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>job_done</code></td>
+                      <td><code>jobId</code>, <code>file</code>, <code>status</code>, <code>scheduledAt</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>job_failed</code></td>
+                      <td><code>jobId</code>, <code>file</code>, <code>status</code>, <code>error</code>, <code>screenshot</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>auth_required</code></td>
+                      <td><code>message</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>batch_done</code></td>
+                      <td><code>done</code>, <code>failed</code>, <code>skipped</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>queue</code></td>
+                      <td><code>account</code>, <code>total</code>, <code>jobs</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>accounts</code></td>
+                      <td><code>accounts</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>auth_status</code></td>
+                      <td><code>account</code>, <code>signedIn</code>, <code>message</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>doctor</code></td>
+                      <td><code>check</code>, <code>ok</code>, <code>message</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>doctor_done</code></td>
+                      <td><code>ok</code>, <code>failed</code></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <h3 id="exit-codes">Exit codes</h3>
+              <p>Exit codes are the contract for scripts. They never change.</p>
+              <div class="table-card">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Code</th>
+                      <th scope="col">Name</th>
+                      <th scope="col">When</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code class="code-badge ok">0</code></td>
+                      <td>Success</td>
+                      <td>Everything succeeded, or a dry run / queue status / help printed fine</td>
+                    </tr>
+                    <tr>
+                      <td><code class="code-badge">1</code></td>
+                      <td>Unexpected</td>
+                      <td>Runtime error (doctor checks failed, queue crashed, unreadable state)</td>
+                    </tr>
+                    <tr>
+                      <td><code class="code-badge">2</code></td>
+                      <td>Usage</td>
+                      <td>Bad arguments, missing file, unsupported video, invalid schedule/caption, <code>init</code> without a TTY</td>
+                    </tr>
+                    <tr>
+                      <td><code class="code-badge warn">3</code></td>
+                      <td>Auth</td>
+                      <td>Not signed in, session expired, captcha challenge</td>
+                    </tr>
+                    <tr>
+                      <td><code class="code-badge warn">4</code></td>
+                      <td>Lock busy</td>
+                      <td>Another process owns the account's browser profile</td>
+                    </tr>
+                    <tr>
+                      <td><code class="code-badge warn">5</code></td>
+                      <td>Partial</td>
+                      <td>Some jobs succeeded and some failed</td>
+                    </tr>
+                    <tr>
+                      <td><code class="code-badge bad">6</code></td>
+                      <td>All failed</td>
+                      <td>Jobs ran, none succeeded</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="doc-code-card">
+                <div class="recipe-head">
+                  <span class="doc-code-label" id="lbl-exit-script">Shell exit-code handling</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-exit-script" aria-label="Copy shell exit-code script">
+                      <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                      <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="lbl-exit-script" tabindex="0"><code id="code-exit-script">if tiktok-up upload ./inbox --account main --json &gt;&gt; upload.jsonl; then
+  echo "ok"
+else
+  status=$?
+  case $status in
+    3) echo "sign in again: tiktok-up login --account main" ;;
+    4) echo "another run is using the profile; try later" ;;
+    5|6) echo "some uploads failed; check upload.jsonl" ;;
+  esac
+fi</code></pre>
+              </div>
+
+              <h3 id="cron">Cron (macOS / Linux)</h3>
+              <div class="doc-code-card">
+                <div class="recipe-head">
+                  <span class="doc-code-label" id="lbl-cron">Crontab daily inbox</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-cron" aria-label="Copy crontab entry">
+                      <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                      <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="lbl-cron" tabindex="0"><code id="code-cron"># every day at 03:30: post the inbox folder, one video a day at 18:00
+30 3 * * * /usr/local/bin/tiktok-up upload /srv/tiktok/inbox --account main \
+  --start "today 18:00" --every 1d --json \
+  &gt;&gt; /var/log/tiktok.jsonl 2&gt;&gt; /var/log/tiktok.err</code></pre>
+              </div>
+              <p>
+                Cron runs with a minimal environment. Use the absolute path to <code>tiktok-up</code>
+                (<code>which tiktok-up</code>) and, if your browser lives in a non-standard place, set
+                <code>CHROME_PATH</code> in the crontab:
+              </p>
+              <pre role="region" aria-label="CHROME_PATH in crontab" tabindex="0"><code>CHROME_PATH=/usr/bin/google-chrome</code></pre>
+              <p>
+                Each run builds the queue from the paths you pass, so pointing cron at the same folder every day
+                re-uploads the same videos (<code>done</code> rows are only skipped within that run). Move processed
+                files out afterwards, or use a dated inbox (inside crontab, escape <code>%</code> as <code>\%</code>):
+              </p>
+              <pre role="region" aria-label="Dated inbox crontab example" tabindex="0"><code>30 3 * * * /usr/local/bin/tiktok-up upload "/srv/tiktok/inbox/$(date +\%F)" --account main \
+  --start "today 18:00" --every 1d --json &gt;&gt; /var/log/tiktok.jsonl 2&gt;&gt; /var/log/tiktok.err</code></pre>
+
+              <h3 id="launchd">launchd (macOS, runs after login and on a schedule)</h3>
+              <p><code>~/Library/LaunchAgents/com.smurf.tiktok-uploader.plist</code>:</p>
+              <div class="doc-code-card">
+                <div class="recipe-head">
+                  <span class="doc-code-label" id="lbl-launchd-plist">com.smurf.tiktok-uploader.plist</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-launchd-plist" aria-label="Copy launchd plist">
+                      <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                      <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="lbl-launchd-plist" tabindex="0"><code id="code-launchd-plist">&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd"&gt;
+&lt;plist version="1.0"&gt;
+&lt;dict&gt;
+  &lt;key&gt;Label&lt;/key&gt;
+  &lt;string&gt;com.smurf.tiktok-uploader&lt;/string&gt;
+  &lt;key&gt;ProgramArguments&lt;/key&gt;
+  &lt;array&gt;
+    &lt;string&gt;/usr/local/bin/tiktok-up&lt;/string&gt;
+    &lt;string&gt;upload&lt;/string&gt;
+    &lt;string&gt;/Users/me/Movies/tiktok-inbox&lt;/string&gt;
+    &lt;string&gt;--account&lt;/string&gt;
+    &lt;string&gt;main&lt;/string&gt;
+    &lt;string&gt;--start&lt;/string&gt;
+    &lt;string&gt;today 18:00&lt;/string&gt;
+    &lt;string&gt;--every&lt;/string&gt;
+    &lt;string&gt;1d&lt;/string&gt;
+    &lt;string&gt;--json&lt;/string&gt;
+  &lt;/array&gt;
+  &lt;key&gt;EnvironmentVariables&lt;/key&gt;
+  &lt;dict&gt;
+    &lt;key&gt;PATH&lt;/key&gt;
+    &lt;string&gt;/usr/local/bin:/usr/bin:/bin&lt;/string&gt;
+  &lt;/dict&gt;
+  &lt;key&gt;StartCalendarInterval&lt;/key&gt;
+  &lt;dict&gt;
+    &lt;key&gt;Hour&lt;/key&gt;&lt;integer&gt;3&lt;/integer&gt;
+    &lt;key&gt;Minute&lt;/key&gt;&lt;integer&gt;30&lt;/integer&gt;
+  &lt;/dict&gt;
+  &lt;key&gt;StandardOutPath&lt;/key&gt;
+  &lt;string&gt;/Users/me/Library/Logs/tiktok-uploader.jsonl&lt;/string&gt;
+  &lt;key&gt;StandardErrorPath&lt;/key&gt;
+  &lt;string&gt;/Users/me/Library/Logs/tiktok-uploader.err&lt;/string&gt;
+&lt;/dict&gt;
+&lt;/plist&gt;</code></pre>
+              </div>
+              <div class="doc-code-card">
+                <div class="recipe-head">
+                  <span class="doc-code-label" id="lbl-launchctl">Load &amp; test launchd agent</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-launchctl" aria-label="Copy launchctl commands">
+                      <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                      <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="lbl-launchctl" tabindex="0"><code id="code-launchctl">launchctl load ~/Library/LaunchAgents/com.smurf.tiktok-uploader.plist
+launchctl start com.smurf.tiktok-uploader   # run once now to test</code></pre>
+              </div>
+              <p><code>~</code> is not expanded inside plists; use absolute paths.</p>
+
+              <h3 id="task-scheduler">Task Scheduler (Windows)</h3>
+              <p>Create <code>C:\tiktok\upload.cmd</code>:</p>
+              <div class="doc-code-card">
+                <div class="recipe-head">
+                  <span class="doc-code-label" id="lbl-win-cmd">C:\tiktok\upload.cmd</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-win-cmd" aria-label="Copy Windows batch script">
+                      <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                      <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="lbl-win-cmd" tabindex="0"><code id="code-win-cmd">@echo off
+"%APPDATA%\npm\tiktok-up.cmd" upload "D:\inbox" ^
+  --account main --start "today 18:00" --every 1d --json &gt;&gt; "C:\tiktok\upload.jsonl" 2&gt;&amp;1</code></pre>
+              </div>
+              <p>
+                <code>where tiktok-up</code> shows the shim's real path if yours differs. Then register the task (Task
+                Scheduler needs an absolute program path):
+              </p>
+              <div class="doc-code-card">
+                <div class="recipe-head">
+                  <span class="doc-code-label" id="lbl-schtasks">Register &amp; run Task Scheduler job</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-schtasks" aria-label="Copy schtasks commands">
+                      <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                      <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="lbl-schtasks" tabindex="0"><code id="code-schtasks">schtasks /Create /TN "TikTok Uploader" /SC DAILY /ST 03:30 ^
+  /TR "C:\tiktok\upload.cmd" /F
+schtasks /Run /TN "TikTok Uploader"</code></pre>
+              </div>
+              <p>Or paste the same command into <strong>Task Scheduler → Create Basic Task → Start a program</strong>.</p>
+
+              <h3 id="concurrency-lock">Concurrency and <code>account.lock</code></h3>
+              <p>Each account has a PID lockfile: <code>profiles/&lt;accountId&gt;/account.lock</code>.</p>
+              <ul>
+                <li>
+                  A second process targeting the same account exits with code <strong>4</strong> (or shows
+                  <strong>Locked by CLI</strong> / <strong>Busy (sync/login)</strong> in the app) instead of corrupting
+                  the profile.
+                </li>
+                <li>
+                  A lock left by a crashed process is <strong>reclaimed automatically</strong>: the app checks whether
+                  the recorded PID is alive, and removes the file if not.
+                </li>
+                <li>
+                  Only the owner removes its own lock. Deleting a live lock is never necessary — and doing it while a
+                  run is active is the one way to open a profile twice.
+                </li>
+                <li>Different accounts have different locks and can run in parallel.</li>
+              </ul>
+              <p>
+                If you see code <code>4</code> while nothing is running, the PID was reused by an unrelated process;
+                stop that process or delete <code>account.lock</code> while no batch is running.
+              </p>
+            </section>
+
+            <!-- Section 10 -->
+            <section id="data-directory">
+              <h2>10. Data directory, privacy &amp; backups</h2>
+
+              <h3 id="where-files-live">Where files live</h3>
+              <p>One data directory is shared by the desktop app and the CLI.</p>
+              <div class="table-card">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">OS</th>
+                      <th scope="col">Path</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>macOS</td>
+                      <td><code>~/Library/Application Support/tiktok-uploader</code></td>
+                    </tr>
+                    <tr>
+                      <td>Windows</td>
+                      <td><code>%APPDATA%\tiktok-uploader</code></td>
+                    </tr>
+                    <tr>
+                      <td>Linux</td>
+                      <td><code>$XDG_CONFIG_HOME/tiktok-uploader</code>, else <code>~/.config/tiktok-uploader</code></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>
+                Override it with <code>TIKTOK_UPLOADER_HOME</code> — useful for testing with a clean profile or for
+                keeping work and personal accounts apart:
+              </p>
+              <pre role="region" aria-label="Override data directory" tabindex="0"><code>TIKTOK_UPLOADER_HOME=/tmp/tt-test tiktok-up accounts list
+TIKTOK_UPLOADER_HOME=/tmp/tt-test npm run dev:desktop</code></pre>
+              <p>The path is read on every call, so both interfaces see the override.</p>
+
+              <h3 id="what-each-file-stores">What each file stores</h3>
+              <pre role="region" aria-label="Data directory structure" tabindex="0"><code>&lt;dataDir&gt;/
+  settings.json                  defaults: theme, headless, browser path,
+                                 horizon, visibility, AI label, parallel cap
+  accounts.json                  account ids, labels, groups, colors,
+                                 linked folders, per-account defaults
+  profiles/&lt;accountId&gt;/
+    browser-profile/             the persistent Chromium profile (cookies,
+                                 localStorage, device tokens)
+    cookies.txt                  optional Netscape fallback, injected when the
+                                 profile has no session
+    queue.json                   every row and its status
+    library.json                 the last TikTok Studio sync
+    account.lock                 PID lockfile, reclaimed when stale
+    failures/                    full-page PNGs of failed jobs (newest 30)
+    covers/                      cached TikTok posters for the Library</code></pre>
+              <p>
+                The data directory is created with owner-only permissions (<code>0700</code>), and
+                <code>cookies.txt</code> and <code>account.lock</code> are written <code>0600</code> on macOS and Linux.
+                The JSON files use normal file permissions inside that directory, so other users cannot reach them
+                anyway. The browser profile inherits Chromium's own permissions — it is a normal browser profile, so
+                treat the whole folder as sensitive.
+              </p>
+
+              <h3 id="privacy">Privacy</h3>
+              <ul>
+                <li><strong>Cookies stay on your computer.</strong> There is no sync service, no account on our side, and no telemetry.</li>
+                <li>
+                  <strong>No API keys, no cloud calls.</strong> The app drives your installed browser against
+                  <code>tiktok.com</code> and <code>tiktok.com/tiktokstudio</code>. Nothing is uploaded anywhere else.
+                  The only external links are ones you click (<strong>Get Chrome</strong>, <strong>Open Studio</strong>,
+                  <strong>User Guide on GitHub</strong>).
+                </li>
+                <li>
+                  <strong>The session is a full login.</strong> Anyone who copies <code>browser-profile/</code> or
+                  <code>cookies.txt</code> can act as that TikTok account. Back up accordingly, and sign out on TikTok if
+                  a backup leaks.
+                </li>
+              </ul>
+
+              <h3 id="backup-migration">Backup and migration to a new computer</h3>
+              <p>Back up (app closed):</p>
+              <div class="doc-code-card">
+                <div class="recipe-head">
+                  <span class="doc-code-label" id="lbl-backup-mac">macOS backup archive</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-backup-mac" aria-label="Copy macOS backup command">
+                      <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                      <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="lbl-backup-mac" tabindex="0"><code id="code-backup-mac"># macOS
+cd ~/Library/Application\ Support
+tar -czf ~/Desktop/tiktok-uploader-backup.tgz tiktok-uploader</code></pre>
+              </div>
+              <p>Restore:</p>
+              <ol>
+                <li>Install the app or CLI on the new machine.</li>
+                <li>Quit the app and stop any cron job.</li>
+                <li>Put the folder back in the same OS-specific location (or anywhere, with <code>TIKTOK_UPLOADER_HOME</code> pointing at it).</li>
+                <li>Start the app. Accounts, queues, sessions and library are all there.</li>
+              </ol>
+              <p>Cookie files are tied to TikTok's servers, not to your machine, so a restored profile normally works immediately.</p>
+              <p>
+                <strong>If a restore does not sign in</strong> (TikTok invalidated the session, or the archive lost the
+                browser profile), re-run <code>tiktok-up login --account &lt;id&gt;</code> or import fresh cookies. Only
+                <code>accounts.json</code> and <code>settings.json</code> are needed to recreate the account list;
+                <code>browser-profile/</code> and <code>cookies.txt</code> carry the login.
+              </p>
+              <p>
+                <strong>Deleting one account</strong> through the app removes its whole
+                <code>profiles/&lt;accountId&gt;/</code> folder. To keep a queue or a session, copy that folder first.
+              </p>
+
+              <div class="doc-callout">
+                Need a shortcut, a schedule syntax reminder, or a fix for an error message? See
+                <a href="help.html">Quick Help &amp; Troubleshooting</a>.
+              </div>
+            </section>
+
+            <nav class="doc-pager" aria-label="Documentation pages">
+              <a class="doc-pager-link" href="index.html">← Back to Home</a>
+              <a class="doc-pager-link" href="help.html">Quick Help &amp; Troubleshooting →</a>
+            </nav>
+          </article>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <img src="icon.svg" alt="" width="24" height="24" aria-hidden="true" />
+          <div>
+            <strong>TikTok Uploader</strong>
+            <p class="footer-note">
+              Free &amp; open-source MIT software · Built for creators and developers · Forked from
+              <a
+                href="https://github.com/wkaisertexas/tiktok-uploader"
+                target="_blank"
+                rel="noopener noreferrer"
+              >wkaisertexas/tiktok-uploader</a>.
+            </p>
+          </div>
+        </div>
+        <div class="footer-links">
+          <a href="index.html">Home</a>
+          <a
+            href="https://github.com/smurfiez/tiktok-uploader/releases"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Releases</a>
+          <a href="guide.html">User Guide</a>
+          <a href="help.html">Troubleshooting</a>
+          <a href="https://github.com/smurfiez/tiktok-uploader" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a
+            href="https://github.com/smurfiez/tiktok-uploader/blob/main/README.md"
+            target="_blank"
+            rel="noopener noreferrer"
+          >README.md</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

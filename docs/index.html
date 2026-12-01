@@ -2,16 +2,52 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
-    <title>TikTok Uploader — Desktop App &amp; Scriptable CLI</title>
+    <meta name="theme-color" content="#111014" />
+    <title>TikTok Uploader — Bulk TikTok Video Scheduler &amp; Desktop App</title>
     <meta
       name="description"
-      content="Upload and schedule TikTok videos from a desktop app or scriptable CLI. One shared TypeScript engine driving your own Chrome, Edge, or Brave profile — no Python, no TikTok API keys."
+      content="Free, open-source desktop app and CLI to bulk upload and schedule TikTok videos across multiple accounts. Private, local-first, for macOS, Windows &amp; Linux."
     />
+    <link rel="canonical" href="https://tiktok-uploader.smurfiez.com/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <link rel="manifest" href="site.webmanifest" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://tiktok-uploader.smurfiez.com/" />
+    <meta property="og:site_name" content="TikTok Uploader" />
+    <meta property="og:title" content="TikTok Uploader — Bulk TikTok Video Scheduler &amp; Desktop App" />
+    <meta
+      property="og:description"
+      content="Free, open-source desktop app and CLI to bulk upload and schedule TikTok videos across multiple accounts. Private, local-first, for macOS, Windows &amp; Linux."
+    />
+    <meta property="og:image" content="https://tiktok-uploader.smurfiez.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="TikTok Uploader desktop app queue interface showing scheduled TikTok video uploads"
+    />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="TikTok Uploader — Bulk TikTok Video Scheduler &amp; Desktop App" />
+    <meta
+      name="twitter:description"
+      content="Free, open-source desktop app and CLI to bulk upload and schedule TikTok videos across multiple accounts. Private, local-first, for macOS, Windows &amp; Linux."
+    />
+    <meta name="twitter:image" content="https://tiktok-uploader.smurfiez.com/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="TikTok Uploader desktop app queue interface showing scheduled TikTok video uploads"
+    />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -20,6 +56,105 @@
     />
     <link rel="stylesheet" href="styles.css" />
     <script type="module" src="app.js"></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "TikTok Uploader",
+            "alternateName": "tiktok-up",
+            "applicationCategory": "MultimediaApplication",
+            "operatingSystem": "macOS, Windows, Linux",
+            "softwareVersion": "2.0.0",
+            "url": "https://tiktok-uploader.smurfiez.com/",
+            "downloadUrl": "https://github.com/smurfiez/tiktok-uploader/releases",
+            "codeRepository": "https://github.com/smurfiez/tiktok-uploader",
+            "license": "https://opensource.org/licenses/MIT",
+            "image": "https://tiktok-uploader.smurfiez.com/og-image.png",
+            "screenshot": "https://tiktok-uploader.smurfiez.com/og-image.png",
+            "description": "Free, open-source desktop app and CLI to bulk upload and schedule TikTok videos across multiple accounts. Private, local-first, for macOS, Windows & Linux.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "featureList": [
+              "Multi-account dashboard with parallel execution",
+              "Drop-in video folders and automatic .txt sidecar captions",
+              "5-minute staggered bulk scheduling with random jitter and quiet windows",
+              "Bulk queue editing and hashtag appending",
+              "TikTok Studio library sync with engagement metrics",
+              "Private local browser sign-in and multi-format cookie import",
+              "Headless background runs with automatic failure recovery",
+              "Guided desktop setup wizard and offline Help Center",
+              "Scriptable CLI with structured NDJSON output and deterministic exit codes"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Why doesn't it need TikTok API keys?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Instead of requiring approved TikTok Content Posting API credentials, TikTok Uploader automates TikTok's creator upload page directly inside your own installed browser (Chrome, Brave, Edge, or Chromium) using an isolated persistent profile."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Are my login cookies and sessions safe?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Everything stays locally on your machine inside your app data folder (created with 0700 permissions on macOS and Linux). Cookie exports and lock files use strict owner-only 0600 permissions, and nothing is ever sent to third-party servers."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What happens when TikTok updates its upload page?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Run tiktok-up doctor --account main (or click Copy Diagnostics in the app's Help Center) to verify your browser launch, session status, and upload page detection. All TikTok page selectors live in a single isolated module so compatibility updates are quick and clean."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can scheduled CLI jobs and the desktop app run at the same time?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes across different accounts — multiple accounts run in parallel without conflict. For the same account, automatic profile locking prevents two browser processes from colliding: the second process exits cleanly with code 4 or shows a Locked by CLI / Busy badge in the desktop app, and stale locks are reclaimed automatically."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Why can't I schedule drafts or private videos?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "TikTok only permits scheduling on public or friends-only posts — drafts and private (\"Only me\") uploads cannot be scheduled on the platform. Both the desktop Bulk Schedule dialog and the CLI enforce this upfront so invalid jobs never fail mid-upload."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Why does macOS say the app is damaged or Windows show SmartScreen?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "The prebuilt .dmg and Setup .exe installers are unsigned. On macOS, drag the app to Applications, right-click it, and choose Open, or run xattr -dr com.apple.quarantine \"/Applications/TikTok Uploader.app\" once in Terminal. On Windows, click More info and then Run anyway in SmartScreen."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does the app need to stay open until a scheduled post publishes?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Running the queue uploads each video immediately and sets TikTok's own publish time on TikTok's servers, so TikTok publishes the post even if your computer is off. Just run your batch before the earliest scheduled slot (at least 20 minutes ahead)."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body id="top">
     <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -32,13 +167,13 @@
         </a>
 
         <nav class="site-nav" aria-label="Primary">
-          <a href="#capabilities">Capabilities</a>
-          <a href="#interfaces">Interfaces</a>
+          <a href="#features">Features</a>
+          <a href="#workflows">How It Works</a>
           <a href="#scheduler">Scheduler</a>
-          <a href="#architecture">Architecture</a>
-          <a href="#quick-start">Quick Start</a>
-          <a href="USER_GUIDE.md">User Guide</a>
-          <a href="HELP.md">Troubleshooting</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#download">Download</a>
+          <a href="guide.html">User Guide</a>
+          <a href="help.html">Troubleshooting</a>
           <a
             class="nav-github"
             href="https://github.com/smurfiez/tiktok-uploader"
@@ -63,17 +198,29 @@
           <div class="hero-copy">
             <p class="eyebrow">
               <span class="eyebrow-dot" aria-hidden="true"></span>
-              v2.0 · macOS, Windows &amp; Linux · No Python
+              v2.0 · Free &amp; Open Source · macOS, Windows &amp; Linux
             </p>
-            <h1>Upload &amp; schedule TikTok videos from one desktop app and CLI.</h1>
+            <h1>Bulk upload and schedule TikTok videos — from your desktop or CLI.</h1>
             <p class="lead">
-              Built on one shared TypeScript engine driving your own installed Chrome, Edge, or Brave profile. No
-              bundled browser download, no TikTok developer API keys, and no proxy setup.
+              Manage multiple TikTok accounts, drop folders of clips, auto-load captions, stagger publish times across
+              days, and sync your TikTok Studio library — running privately in your own Chrome, Brave, Edge, or
+              Chromium browser with no subscriptions, cloud uploads, or API keys.
             </p>
 
             <div class="hero-actions">
-              <a class="btn btn-primary" href="#quick-start">
-                Quick Start
+              <a
+                class="btn btn-primary"
+                href="https://github.com/smurfiez/tiktok-uploader/releases"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Download Desktop App
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+                </svg>
+              </a>
+              <a class="btn btn-secondary" href="#download">
+                Get Started
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M5 12h14M13 5l7 7-7 7" />
                 </svg>
@@ -88,37 +235,42 @@
               </a>
             </div>
 
-            <div class="install-bar">
-              <pre role="region" aria-label="Clone and install command" tabindex="0"><code id="hero-install-cmd">git clone https://github.com/smurfiez/tiktok-uploader.git &amp;&amp; cd tiktok-uploader &amp;&amp; npm install</code></pre>
-              <span class="copy">
-                <button
-                  type="button"
-                  class="copy-button"
-                  command="--copy"
-                  commandfor="hero-install-cmd"
-                  aria-label="Copy clone and install command"
-                >
-                  <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="9" y="9" width="11" height="11" rx="2" />
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                  </svg>
-                  <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M20 6 9 17l-5-5" />
-                  </svg>
-                </button>
-                <span class="tip" role="status"></span>
-              </span>
-            </div>
+            <ul class="hero-highlights" aria-label="Key product highlights">
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+                100% Local &amp; Private
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+                Unlimited Accounts
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+                Desktop App + CLI
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+                Free &amp; Open Source
+              </li>
+            </ul>
           </div>
 
           <div class="hero-preview">
             <div class="tabs preview-tabs">
               <div class="tablist" focusgroup="tablist nomemory" aria-label="Product preview mode">
                 <button type="button" role="tab" id="preview-tab-desktop" aria-selected="true" focusgroupstart>
-                  Desktop Queue UI
+                  Desktop App
                 </button>
                 <button type="button" role="tab" id="preview-tab-cli" aria-selected="false">
-                  CLI NDJSON Stream
+                  CLI Automation
                 </button>
               </div>
 
@@ -136,6 +288,12 @@
                         <span class="mockup-pill">Headless</span>
                         <span class="mockup-run">Run (4)</span>
                       </div>
+                    </div>
+
+                    <div class="mockup-tabs" aria-hidden="true">
+                      <span class="mockup-tab active">Queue</span>
+                      <span class="mockup-tab">Completed</span>
+                      <span class="mockup-tab">TikTok Library</span>
                     </div>
 
                     <div class="mockup-table-wrap">
@@ -158,7 +316,7 @@
                             </td>
                             <td>
                               <span class="caption-line">Behind the scenes on the v2 build #devlog</span>
-                              <span class="char-meta">41 / 150</span>
+                              <span class="char-meta"><span class="txt-pill">TXT</span>41 / 150</span>
                             </td>
                             <td class="mono">Tomorrow 18:00</td>
                             <td>
@@ -191,7 +349,7 @@
                               <span class="caption-line">Quick lighting setup in 20 seconds</span>
                               <span class="char-meta">33 / 150</span>
                             </td>
-                            <td class="mono">Nov 27 18:10</td>
+                            <td class="unscheduled-note">Unscheduled (draft)</td>
                             <td>
                               <span class="flag">Friends</span>
                               <span class="flag">Draft</span>
@@ -204,7 +362,7 @@
 
                     <div class="mockup-log">
                       <span class="log-badge">LOG</span>
-                      <span class="mono">18:02:14 · 02_workflow_clip.mp4: uploading → setting schedule 09:05 → verifying</span>
+                      <span class="mono">18:02:14 · 02_workflow_clip.mp4: uploading → schedule 09:05 → done</span>
                     </div>
                   </div>
                 </div>
@@ -247,48 +405,19 @@
         </div>
       </section>
 
-      <!-- Capabilities -->
-      <section id="capabilities" class="section">
+      <!-- Features -->
+      <section id="features" class="section">
         <div class="container">
           <div class="section-head reveal">
-            <p class="section-kicker">Core Capabilities</p>
-            <h2>Built for unattended reliability, not brittle scripts.</h2>
+            <p class="section-kicker">Features</p>
+            <h2>Everything you need to batch, schedule, and publish TikTok videos.</h2>
             <p class="section-lead">
-              Every rule — schedules, session checks, PID locks, and TikTok selectors — lives in a single shared
-              TypeScript core used identically by the Electron app and the CLI.
+              Built for creators, editors, agencies, and automation workflows — with a visual desktop app for curation
+              and a scriptable CLI for hands-free schedules.
             </p>
           </div>
 
           <div class="cap-grid">
-            <article class="cap-card reveal">
-              <div class="cap-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 2 2 7l10 5 10-5-10-5Z" />
-                  <path d="m2 17 10 5 10-5" />
-                  <path d="m2 12 10 5 10-5" />
-                </svg>
-              </div>
-              <h3>One Shared TypeScript Engine</h3>
-              <p>
-                Desktop and CLI both import <code>@tiktok-uploader/core</code>. All TikTok URLs, waits, and DOM locators
-                live in one file (<code>selectors.ts</code>), so a TikTok UI update is a single-file fix.
-              </p>
-            </article>
-
-            <article class="cap-card reveal">
-              <div class="cap-icon cap-icon-cyan" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="4" width="18" height="14" rx="2" />
-                  <path d="M8 21h8M12 18v3" />
-                </svg>
-              </div>
-              <h3>Real Browser Auth</h3>
-              <p>
-                Drives your installed Chrome, Brave, or Edge via Playwright's <code>launchPersistentContext</code>. Native
-                UA/TLS fingerprint, persistent session storage, plus Netscape <code>cookies.txt</code> import/export.
-              </p>
-            </article>
-
             <article class="cap-card reveal">
               <div class="cap-icon cap-icon-amber" aria-hidden="true">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -296,11 +425,85 @@
                   <path d="M8 11V7a4 4 0 0 1 8 0v4" />
                 </svg>
               </div>
-              <h3>Multi-Account + PID Lock Safety</h3>
+              <h3>Multi-Account Dashboard</h3>
               <p>
-                Each account owns an isolated profile guarded by <code>account.lock</code> (stale PIDs are reclaimed).
-                Different accounts run in parallel; colliding runs on the same account exit cleanly with code
-                <code>4</code>.
+                Manage unlimited TikTok accounts from one sidebar with group filters, live session checks, and an
+                <strong>All Accounts</strong> overview. Run up to 4 ready accounts in parallel with automatic conflict
+                protection.
+              </p>
+            </article>
+
+            <article class="cap-card reveal">
+              <div class="cap-icon cap-icon-cyan" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                </svg>
+              </div>
+              <h3>Drop-In Folders &amp; Sidecar Captions</h3>
+              <p>
+                Drag and drop clips or entire folders onto any account, or link a watch folder for one-click rescanning.
+                Matching <code>.txt</code> sidecar files automatically load as captions, or fall back to cleaned
+                filenames.
+              </p>
+            </article>
+
+            <article class="cap-card reveal">
+              <div class="cap-icon cap-icon-green" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" />
+                  <path d="M16 2v4M8 2v4M3 10h18" />
+                </svg>
+              </div>
+              <h3>Smart Bulk Scheduling &amp; One-Click Repair</h3>
+              <p>
+                Stagger batches across days with TikTok's 5-minute grid, 20-minute minimum lead time, and 10- or 30-day
+                Studio horizon. Add random jitter, enforce quiet windows (even overnight), and fix expired slots in one
+                click.
+              </p>
+            </article>
+
+            <article class="cap-card reveal">
+              <div class="cap-icon cap-icon-cyan" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 11l3 3L22 4" />
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                </svg>
+              </div>
+              <h3>Bulk Queue Editing &amp; Hashtag Appending</h3>
+              <p>
+                Select multiple queued videos to change visibility, toggle Draft, AI label, Comments, Duet, or Stitch,
+                append hashtags across rows, reorder items, or copy batches to other accounts.
+              </p>
+            </article>
+
+            <article class="cap-card reveal">
+              <div class="cap-icon cap-icon-cyan" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                  <rect x="14" y="14" width="7" height="7" rx="1" />
+                </svg>
+              </div>
+              <h3>TikTok Studio Library Sync</h3>
+              <p>
+                Browse your published, scheduled, draft, and private posts from TikTok Studio with views, likes, and
+                comments. Search, filter, load older pages, and jump straight to any video on TikTok.
+              </p>
+            </article>
+
+            <article class="cap-card reveal">
+              <div class="cap-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="14" rx="2" />
+                  <path d="M8 21h8M12 18v3" />
+                </svg>
+              </div>
+              <h3>Private Browser Sign-In &amp; Cookie Import</h3>
+              <p>
+                Uses your own installed Chrome, Brave, Edge, or Chromium with no bundled browser download. Sign in
+                directly in a real window or import cookies from JSON, Netscape <code>.txt</code>, headers, or a
+                <code>sessionid</code>.
               </p>
             </article>
 
@@ -311,65 +514,65 @@
                   <circle cx="12" cy="13" r="4" />
                 </svg>
               </div>
-              <h3>Headless + Failure Screenshots</h3>
+              <h3>Background Runs &amp; Automatic Recovery</h3>
               <p>
-                Runs headless by default, failing fast with exit code <code>3</code> on captcha challenges and saving
-                full-page screenshots to <code>failures/*.png</code>. Toggle <strong>Show browser</strong> or
-                <code>--headed</code> anytime.
-              </p>
-            </article>
-
-            <article class="cap-card reveal">
-              <div class="cap-icon cap-icon-cyan" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="4" width="18" height="18" rx="2" />
-                  <path d="M16 2v4M8 2v4M3 10h18" />
-                </svg>
-              </div>
-              <h3>Smart Bulk Scheduling</h3>
-              <p>
-                Enforces TikTok's 5-minute grid, 20+ minute lead time, and 10-day (or 30-day Studio) horizon. Supports
-                per-slot random jitter and quiet-hours windows that wrap cleanly across days.
+                Run batches silently in the background while your computer stays awake. Queues save continuously across
+                restarts, failures capture diagnostic screenshots, and auth or captcha issues offer one-click visible
+                retry.
               </p>
             </article>
 
             <article class="cap-card reveal">
               <div class="cap-icon cap-icon-green" aria-hidden="true">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 12a9 9 0 1 1-3-6.7" />
-                  <path d="M21 3v5h-5" />
+                  <circle cx="12" cy="12" r="10" />
+                  <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
                 </svg>
               </div>
-              <h3>Crash-Safe Persisted Queue</h3>
+              <h3>Guided Setup Wizard &amp; Offline Help</h3>
               <p>
-                Every row and status persists to <code>queue.json</code> while Electron holds a
-                <code>powerSaveBlocker</code> during runs. Restarting never loses progress — click
-                <strong>Retry Failed</strong> or run <code>queue retry-failed</code>.
+                Get started fast with a 4-step desktop <strong>Setup Wizard</strong> or interactive
+                <code>tiktok-up init</code> command. Press <code>F1</code> or <code>Cmd/Ctrl+/</code> anytime for an
+                offline Help Center with live search and one-click diagnostics.
+              </p>
+            </article>
+
+            <article class="cap-card reveal">
+              <div class="cap-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="4 17 10 11 4 5" />
+                  <line x1="12" y1="19" x2="20" y2="19" />
+                </svg>
+              </div>
+              <h3>Desktop App + Scriptable CLI</h3>
+              <p>
+                Use the visual desktop app to curate captions and inspect results, or switch to <code>tiktok-up</code>
+                for cron jobs, <code>launchd</code>, and CI pipelines with structured NDJSON output and deterministic exit
+                codes.
               </p>
             </article>
           </div>
         </div>
       </section>
 
-      <!-- Interfaces -->
-      <section id="interfaces" class="section section-alt">
+      <!-- How It Works -->
+      <section id="workflows" class="section section-alt">
         <div class="container">
           <div class="section-head reveal">
-            <p class="section-kicker">Two Interfaces, One Profile</p>
-            <h2>Work visually in the Desktop App or automate with <code>tiktok-up</code>.</h2>
+            <p class="section-kicker">How It Works</p>
+            <h2>Work visually in the Desktop App, or automate hands-free from the CLI.</h2>
             <p class="section-lead">
-              A sign-in in either interface is immediately active in both. Use the GUI to curate captions and inspect
-              failures, or drive headless batches from cron.
+              Both share the same local accounts and sessions — sign in once in either place and switch anytime.
             </p>
           </div>
 
           <div class="tabs interface-tabs reveal">
-            <div class="tablist" focusgroup="tablist nomemory" aria-label="Interface documentation">
+            <div class="tablist" focusgroup="tablist nomemory" aria-label="Workflow guides">
               <button type="button" role="tab" id="iface-tab-desktop" aria-selected="true" focusgroupstart>
-                Desktop App
+                Desktop Workflow
               </button>
               <button type="button" role="tab" id="iface-tab-cli" aria-selected="false">
-                CLI (tiktok-up)
+                CLI Automation
               </button>
               <button type="button" role="tab" id="iface-tab-cron" aria-selected="false">
                 Cron &amp; Exit Codes
@@ -377,73 +580,78 @@
             </div>
 
             <div class="tab-panels">
-              <!-- Desktop App Panel -->
+              <!-- Desktop Workflow Panel -->
               <div role="tabpanel" aria-labelledby="iface-tab-desktop" tabindex="0">
                 <div class="tab-panel-body">
                   <ol class="workflow-grid">
                     <li>
                       <span class="step-num">01</span>
                       <div>
-                        <h3>Pick or Add Account &amp; Sign In</h3>
+                        <h3>4-Step Setup Wizard &amp; Accounts</h3>
                         <p>
-                          Select an account or click <strong>Add Account</strong>. If the status chip shows Expired,
-                          click <strong>Sign In</strong> to authenticate once in your real browser window (or import a
-                          Netscape <code>cookies.txt</code>).
+                          First launch opens the skippable <strong>Setup Wizard</strong> (browser + theme, first account +
+                          optional linked folder, sign in or cookies, defaults). Add more accounts anytime with group
+                          tags, color accents, and per-account defaults.
                         </p>
                       </div>
                     </li>
                     <li>
                       <span class="step-num">02</span>
                       <div>
-                        <h3>Drop Videos or a Folder</h3>
+                        <h3>Browser Sign-In &amp; Multi-Format Cookies</h3>
                         <p>
-                          Use <strong>Add Videos</strong>, <strong>Add Folder</strong>, or drag files and directories
-                          directly onto the window. Supported formats include <code>mp4</code>, <code>mov</code>,
-                          <code>webm</code>, <code>mkv</code>, and more.
+                          Sign in via your real browser, or import a DevTools <code>sessionid</code>, JSON export,
+                          <code>Cookie:</code> header, or Netscape <code>.txt</code> with live verification. Signed-out
+                          accounts show a quick banner, and clicking the session chip re-checks immediately.
                         </p>
                       </div>
                     </li>
                     <li>
                       <span class="step-num">03</span>
                       <div>
-                        <h3>Review Sidecar Captions &amp; Flags</h3>
+                        <h3>Drop Videos, Linked Folders &amp; Sidecar Captions</h3>
                         <p>
-                          Captions preload from matching <code>&lt;video&gt;.txt</code> sidecars (or leave empty/edit
-                          inline, with a 150-char feed warning and 2,200-char limit). Toggle visibility, Draft, AI label,
-                          Comment, Duet, and Stitch per row.
+                          Drag files or folders onto the workspace or directly onto a sidebar account, use
+                          <strong>Add Videos</strong> / <strong>Add Folder</strong>, or click <strong>Scan
+                          Folder</strong>. Matching <code>&lt;video&gt;.txt</code> sidecars preload with a
+                          <strong>TXT</strong> pill (150-char warning, 2,200-char limit).
                         </p>
                       </div>
                     </li>
                     <li>
                       <span class="step-num">04</span>
                       <div>
-                        <h3>Bulk Schedule</h3>
+                        <h3>Bulk Edit Bar, Reordering &amp; Smart Scheduling</h3>
                         <p>
-                          Set a start time, interval (e.g. <code>12h</code>, <code>1d</code>), optional jitter
-                          (<code>15m</code>), and allowed posting window (<code>09:00-21:00</code>). Drafts and private
-                          rows are skipped automatically; every row stays editable afterward.
+                          Select rows for the bulk edit bar (visibility, flags, <strong>Append Hashtags…</strong>, Clear
+                          Schedules, <strong>Copy to Accounts</strong>, Remove) and reorder with Up/Down. Use
+                          <strong>Bulk Schedule</strong> (<code>Cmd/Ctrl+B</code>) or one-click <strong>Fix Invalid
+                          Schedules</strong>.
                         </p>
                       </div>
                     </li>
                     <li>
                       <span class="step-num">05</span>
                       <div>
-                        <h3>Confirm &amp; Run Headless</h3>
+                        <h3>Run Headless &amp; All Accounts Parallelism</h3>
                         <p>
-                          Click <strong>Run</strong> to review the pre-run summary (account, video count, schedule span,
-                          empty captions). Batches execute headless by default unless <strong>Show browser</strong> is
-                          toggled on.
+                          Confirm the pre-run summary and run silently in the background (or toggle <strong>Show
+                          browser</strong>). From <strong>All Accounts</strong> (<code>Cmd/Ctrl+0</code>), use
+                          <strong>Run All Ready</strong> to process up to 4 accounts in parallel with
+                          <strong>Queued</strong> + <strong>Cancel</strong> controls; finished rows move to
+                          <strong>Completed</strong>.
                         </p>
                       </div>
                     </li>
                     <li>
                       <span class="step-num">06</span>
                       <div>
-                        <h3>Live Logs, Screenshots &amp; Retry</h3>
+                        <h3>TikTok Library, Recovery &amp; Offline Help</h3>
                         <p>
-                          Monitor stage updates in the collapsible log drawer (with one-click <strong>Copy</strong>).
-                          Failed rows link straight to full-page failure screenshots, and <strong>Retry Failed</strong>
-                          requeues only what failed.
+                          Sync published, scheduled, draft, and private posts in <strong>TikTok Library</strong>
+                          (<strong>Load more</strong> + cached covers). Failures capture screenshots and offer
+                          <strong>Retry with browser visible</strong>; press <code>F1</code> or <code>Cmd/Ctrl+/</code>
+                          for the offline Help Center.
                         </p>
                       </div>
                     </li>
@@ -451,19 +659,19 @@
                 </div>
               </div>
 
-              <!-- CLI Panel -->
+              <!-- CLI Automation Panel -->
               <div role="tabpanel" aria-labelledby="iface-tab-cli" hidden="until-found">
                 <div class="tab-panel-body recipe-grid">
                   <article class="recipe-card">
                     <div class="recipe-head">
-                      <h3 id="recipe-auth">Accounts &amp; Login</h3>
+                      <h3 id="recipe-auth">Setup, Accounts &amp; Cookies</h3>
                       <span class="copy">
                         <button
                           type="button"
                           class="copy-button"
                           command="--copy"
                           commandfor="code-recipe-auth"
-                          aria-label="Copy accounts and login commands"
+                          aria-label="Copy setup, accounts, and cookies commands"
                         >
                           <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <rect x="9" y="9" width="11" height="11" rx="2" />
@@ -476,9 +684,11 @@
                         <span class="tip" role="status"></span>
                       </span>
                     </div>
-                    <pre role="region" aria-labelledby="recipe-auth" tabindex="0"><code id="code-recipe-auth">tiktok-up accounts add main --label "Brand Main"
+                    <pre role="region" aria-labelledby="recipe-auth" tabindex="0"><code id="code-recipe-auth">tiktok-up init   # interactive first-run setup (TTY)
+tiktok-up accounts add main --label "Brand Main"
 tiktok-up login --account main
-tiktok-up auth status --account main</code></pre>
+tiktok-up cookies import cookies.json --account main --verify
+tiktok-up cookies export /tmp/main-cookies.txt --account main</code></pre>
                   </article>
 
                   <article class="recipe-card">
@@ -504,14 +714,14 @@ tiktok-up auth status --account main</code></pre>
                       </span>
                     </div>
                     <pre role="region" aria-labelledby="recipe-stagger" tabindex="0"><code id="code-recipe-stagger"># Preview slots without launching a browser
-tiktok-up upload ./clips --account main \
+tiktok-up upload ./clips -r --account main \
   --start "tomorrow 18:00" --every 12h \
   --jitter 15m --window "09:00-21:00" --dry-run
 
-# Run headless batch
+# Run headless batch (30-day Studio horizon, sidecar-only captions)
 tiktok-up upload ./clips --account main \
   --start "tomorrow 18:00" --every 12h \
-  --jitter 15m --window "09:00-21:00"</code></pre>
+  --max-schedule-days 30 --no-filename-caption</code></pre>
                   </article>
 
                   <article class="recipe-card">
@@ -565,7 +775,8 @@ tiktok-up upload ./clip.mp4 --account main --draft --ai-label</code></pre>
                         <span class="tip" role="status"></span>
                       </span>
                     </div>
-                    <pre role="region" aria-labelledby="recipe-recover" tabindex="0"><code id="code-recipe-recover">tiktok-up queue status --account main
+                    <pre role="region" aria-labelledby="recipe-recover" tabindex="0"><code id="code-recipe-recover">tiktok-up auth status --account main
+tiktok-up queue status --account main
 tiktok-up queue retry-failed --account main --headed
 tiktok-up queue clear --account main --completed-only
 tiktok-up doctor --account main</code></pre>
@@ -600,6 +811,11 @@ tiktok-up doctor --account main</code></pre>
                         </span>
                       </div>
                       <pre role="region" aria-labelledby="cron-line-heading" tabindex="0"><code id="code-cron-line">30 3 * * * tiktok-up upload /srv/tiktok/inbox --account main --start "tomorrow 18:00" --every 1d --json &gt;&gt; /var/log/tiktok.jsonl 2&gt;&gt; /var/log/tiktok.err</code></pre>
+                      <p class="cron-note">
+                        Using macOS or Windows? Full <code>launchd</code> plist and Windows Task Scheduler examples live
+                        in the
+                        <a href="guide.html#cli-automation">User Guide (§9)</a>.
+                      </p>
                     </article>
 
                     <article class="recipe-card">
@@ -652,7 +868,7 @@ tiktok-up doctor --account main</code></pre>
                         </tr>
                         <tr>
                           <td><code class="code-badge">2</code></td>
-                          <td>Invalid arguments, missing files, schedule or caption validation</td>
+                          <td>Invalid arguments, missing files, schedule/caption validation, or <code>init</code> without a TTY</td>
                         </tr>
                         <tr>
                           <td><code class="code-badge warn">3</code></td>
@@ -687,14 +903,13 @@ tiktok-up doctor --account main</code></pre>
             <p class="section-kicker">Interactive Bulk Schedule Simulator</p>
             <h2>Preview 5-minute staggered slots before touching TikTok.</h2>
             <p class="section-lead">
-              Mirrors <code>buildStaggeredSchedule</code> in <code>packages/core</code>: slots start tomorrow at
-              18:00 local time, stay at least 20 minutes ahead, round onto TikTok's 5-minute grid, apply jitter, and
-              push out of quiet hours.
+              Test how the app builds your schedule: slots start tomorrow at 18:00 local time, stay at least 20 minutes
+              ahead, snap onto TikTok's 5-minute grid, apply random jitter, and push out of quiet hours.
             </p>
           </div>
 
           <div class="sim-shell reveal">
-            <form class="sim-controls" onsubmit="return false">
+            <form class="sim-controls">
               <div class="field">
                 <label for="sim-count">Video count</label>
                 <input id="sim-count" type="number" min="1" max="10" value="5" />
@@ -724,6 +939,7 @@ tiktok-up doctor --account main</code></pre>
                 <select id="sim-window">
                   <option value="09:00-21:00" selected>09:00–21:00</option>
                   <option value="10:00-22:00">10:00–22:00</option>
+                  <option value="22:00-02:00">22:00–02:00 (overnight)</option>
                   <option value="">Off (24h)</option>
                 </select>
               </div>
@@ -768,30 +984,23 @@ tiktok-up doctor --account main</code></pre>
         </div>
       </section>
 
-      <!-- Architecture & Shared Data -->
-      <section id="architecture" class="section section-alt">
+      <!-- Privacy & Local Data -->
+      <section id="privacy" class="section section-alt">
         <div class="container">
           <div class="section-head reveal">
-            <p class="section-kicker">Architecture &amp; Shared Data</p>
-            <h2>Clean boundaries, zero duplicated logic.</h2>
+            <p class="section-kicker">Local-First &amp; Private</p>
+            <h2>Your sessions, videos, and queues stay on your machine.</h2>
             <p class="section-lead">
-              The React renderer never touches the filesystem, profiles, or cookies. Everything flows through one shared
-              engine and one OS data directory.
+              No cloud servers, no account tracking, no third-party APIs, and no monthly fees. Desktop and CLI share one
+              isolated folder per TikTok account with automatic conflict protection.
             </p>
           </div>
 
-          <div class="arch-diagram reveal" aria-label="System architecture flow">
-            <div class="arch-col">
-              <div class="arch-node">
-                <span class="arch-tag">packages/desktop</span>
-                <strong>Desktop Renderer (React)</strong>
-                <span>Pure view via preload <code>window.api</code></span>
-              </div>
-              <div class="arch-node">
-                <span class="arch-tag">packages/cli</span>
-                <strong>CLI (Commander)</strong>
-                <span><code>tiktok-up</code> · TTY &amp; <code>--json</code> NDJSON</span>
-              </div>
+          <div class="arch-diagram reveal" aria-label="Local-first upload flow">
+            <div class="arch-node">
+              <span class="arch-tag">Step 1 · Your Files</span>
+              <strong>Videos &amp; Captions</strong>
+              <span>Drop folders, link watch folders, or pair <code>&lt;video&gt;.txt</code> sidecars</span>
             </div>
 
             <div class="arch-arrow" aria-hidden="true">
@@ -801,9 +1010,9 @@ tiktok-up doctor --account main</code></pre>
             </div>
 
             <div class="arch-node arch-node-core">
-              <span class="arch-tag">packages/core</span>
-              <strong>@tiktok-uploader/core</strong>
-              <span>Profiles · PID Locks · Schedules · Queue · <code>selectors.ts</code></span>
+              <span class="arch-tag">Step 2 · Local App &amp; CLI</span>
+              <strong>TikTok Uploader</strong>
+              <span>Isolated per-account profiles · Safe lock protection · Smart scheduler · Studio sync</span>
             </div>
 
             <div class="arch-arrow" aria-hidden="true">
@@ -813,26 +1022,28 @@ tiktok-up doctor --account main</code></pre>
             </div>
 
             <div class="arch-node">
-              <span class="arch-tag">playwright-core</span>
-              <strong>Installed Browser</strong>
-              <span><code>CHROME_PATH</code> / Settings → Chrome → Brave → Edge</span>
+              <span class="arch-tag">Step 3 · Direct to TikTok</span>
+              <strong>Your Own Browser</strong>
+              <span>Drives your installed Chrome, Brave, Edge, or Chromium directly — zero third-party cloud</span>
             </div>
           </div>
 
           <div class="data-grid reveal">
             <div class="tree-card">
               <div class="recipe-head">
-                <h3 id="datadir-tree-heading">Shared <code>&lt;dataDir&gt;</code> Layout</h3>
+                <h3 id="datadir-tree-heading">Local Data Folder</h3>
               </div>
               <pre role="region" aria-labelledby="datadir-tree-heading" tabindex="0"><code>&lt;dataDir&gt;/                      # TIKTOK_UPLOADER_HOME overrides
-  settings.json                 # browserPath, maxScheduleDays, theme
-  accounts.json                 # registered accounts &amp; labels
+  settings.json                 # browserPath, maxScheduleDays, parallel cap, theme
+  accounts.json                 # labels, groups, colors, linked folders, defaults
   profiles/&lt;accountId&gt;/
-    browser-profile/            # persistent Chromium userDataDir
+    browser-profile/            # isolated browser session profile
     cookies.txt                 # optional Netscape fallback (0600)
     queue.json                  # persisted job rows &amp; statuses
-    account.lock                # PID lockfile (reclaimed if stale)
-    failures/                   # full-page screenshots on failure</code></pre>
+    library.json                # latest TikTok Studio sync
+    covers/                     # locally cached TikTok Library posters
+    account.lock                # lockfile (0600, reclaimed automatically if stale)
+    failures/                   # full-page PNGs on failure (newest 30)</code></pre>
             </div>
 
             <div class="table-card">
@@ -864,30 +1075,91 @@ tiktok-up doctor --account main</code></pre>
         </div>
       </section>
 
-      <!-- Quick Start & FAQ -->
-      <section id="quick-start" class="section">
+      <!-- Download & Get Started + FAQ -->
+      <section id="download" class="section">
         <div class="container">
           <div class="section-head reveal">
-            <p class="section-kicker">Quick Start</p>
-            <h2>Run from source in under two minutes.</h2>
+            <p class="section-kicker">Download &amp; Get Started</p>
+            <h2>Download the desktop app or install the CLI.</h2>
             <p class="section-lead">
-              Requires Node.js 20+ and an existing installation of Chrome, Edge, or Brave on macOS, Windows, or Linux.
-              New here? Read the <a href="USER_GUIDE.md">User Guide</a> and the
-              <a href="HELP.md">Troubleshooting &amp; help</a> pages.
+              Works on macOS, Windows, and Linux with Chrome, Brave, Edge, or Chromium installed (Node.js 20+ is only
+              needed for the CLI or building from source). New here? Read the
+              <a href="guide.html">User Guide</a>
+              and
+              <a href="help.html">Troubleshooting</a>
+              pages.
             </p>
           </div>
 
           <div class="qs-grid reveal">
+            <article class="recipe-card qs-card-wide">
+              <div class="recipe-head">
+                <h3 id="qs-installers-heading">Download Desktop App (macOS / Windows)</h3>
+                <a
+                  class="btn btn-secondary"
+                  href="https://github.com/smurfiez/tiktok-uploader/releases"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open GitHub Releases
+                </a>
+              </div>
+              <div class="qs-installer-cols">
+                <div>
+                  <p class="qs-note">
+                    Download the latest <code>.dmg</code> (macOS) or <code>Setup .exe</code> (Windows) from GitHub
+                    Releases. Builds are unsigned, so each OS asks once on first launch:
+                  </p>
+                  <p class="qs-note">
+                    <strong>macOS:</strong> drag to Applications, then right-click the app → <strong>Open</strong> →
+                    <strong>Open</strong>. If macOS says it is damaged (quarantined by your browser), run the command on
+                    the right once.
+                  </p>
+                  <p class="qs-note">
+                    <strong>Windows:</strong> on the SmartScreen prompt, click <strong>More info</strong> → <strong>Run
+                    anyway</strong>.
+                  </p>
+                </div>
+                <div>
+                  <div class="recipe-head">
+                    <span class="sim-cmd-label" id="qs-quarantine-heading">macOS Clear Quarantine (if needed)</span>
+                    <span class="copy">
+                      <button
+                        type="button"
+                        class="copy-button"
+                        command="--copy"
+                        commandfor="code-qs-quarantine"
+                        aria-label="Copy macOS quarantine removal command"
+                      >
+                        <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="9" y="9" width="11" height="11" rx="2" />
+                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                        </svg>
+                        <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M20 6 9 17l-5-5" />
+                        </svg>
+                      </button>
+                      <span class="tip" role="status"></span>
+                    </span>
+                  </div>
+                  <pre role="region" aria-labelledby="qs-quarantine-heading" tabindex="0"><code id="code-qs-quarantine">xattr -dr com.apple.quarantine "/Applications/TikTok Uploader.app"</code></pre>
+                  <p class="qs-note qs-note-meta">
+                    Linux users can build an AppImage or <code>.deb</code> locally with <code>npm run dist:desktop</code>.
+                  </p>
+                </div>
+              </div>
+            </article>
+
             <article class="recipe-card">
               <div class="recipe-head">
-                <h3 id="qs-install-heading">Install &amp; Link CLI</h3>
+                <h3 id="qs-install-heading">Install CLI (<code>tiktok-up</code>)</h3>
                 <span class="copy">
                   <button
                     type="button"
                     class="copy-button"
                     command="--copy"
                     commandfor="code-qs-install"
-                    aria-label="Copy install and CLI link commands"
+                    aria-label="Copy clone, install, and CLI link commands"
                   >
                     <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <rect x="9" y="9" width="11" height="11" rx="2" />
@@ -900,14 +1172,16 @@ tiktok-up doctor --account main</code></pre>
                   <span class="tip" role="status"></span>
                 </span>
               </div>
-              <pre role="region" aria-labelledby="qs-install-heading" tabindex="0"><code id="code-qs-install">npm install
+              <pre role="region" aria-labelledby="qs-install-heading" tabindex="0"><code id="code-qs-install">git clone https://github.com/smurfiez/tiktok-uploader.git &amp;&amp; cd tiktok-uploader
+npm install
 npm run build:cli
-npm link packages/cli   # puts `tiktok-up` on PATH</code></pre>
+npm link packages/cli   # puts `tiktok-up` on PATH
+tiktok-up init          # interactive setup wizard</code></pre>
             </article>
 
             <article class="recipe-card">
               <div class="recipe-head">
-                <h3 id="qs-desktop-heading">Run or Package Desktop App</h3>
+                <h3 id="qs-desktop-heading">Run or Build Desktop from Source</h3>
                 <span class="copy">
                   <button
                     type="button"
@@ -935,7 +1209,7 @@ npm run dist:desktop</code></pre>
             </article>
           </div>
 
-          <section class="accordion reveal" aria-labelledby="faq-heading">
+          <section id="faq" class="accordion reveal" aria-labelledby="faq-heading">
             <h2 id="faq-heading" class="faq-title">Frequently Asked Questions</h2>
 
             <details name="faq">
@@ -943,43 +1217,42 @@ npm run dist:desktop</code></pre>
               <div class="faq-body">
                 <p>
                   Instead of requiring approved TikTok Content Posting API credentials, TikTok Uploader automates
-                  TikTok's creator upload page directly inside your real installed Chromium browser (Chrome, Edge, or
-                  Brave) using Playwright's persistent browser context.
+                  TikTok's creator upload page directly inside your own installed browser (Chrome, Brave, Edge, or
+                  Chromium) using an isolated persistent profile.
                 </p>
               </div>
             </details>
 
             <details name="faq">
-              <summary>Are my login cookies safe?</summary>
+              <summary>Are my login cookies and sessions safe?</summary>
               <div class="faq-body">
                 <p>
-                  Yes. Everything stays local inside your OS data directory (or <code>TIKTOK_UPLOADER_HOME</code>). Each
-                  account gets an isolated <code>browser-profile/</code> directory created with <code>0700</code>
-                  permissions on POSIX, and optional <code>cookies.txt</code> exports are written with
-                  <code>0600</code> permissions. Nothing is sent to third-party servers.
+                  Yes. Everything stays locally on your machine inside your app data folder (created with
+                  <code>0700</code> permissions on macOS and Linux). Cookie exports and lock files use strict owner-only
+                  <code>0600</code> permissions, and nothing is ever sent to third-party servers.
                 </p>
               </div>
             </details>
 
             <details name="faq">
-              <summary>What happens when TikTok changes its upload page?</summary>
+              <summary>What happens when TikTok updates its upload page?</summary>
               <div class="faq-body">
                 <p>
-                  Run <code>tiktok-up doctor --account main</code> first to verify your data directory, browser launch,
-                  session validity, and the upload page's root selector. Every TikTok URL, wait timeout, and DOM locator
-                  is isolated in <code>packages/core/src/selectors.ts</code> so updates are a single-file fix.
+                  Run <code>tiktok-up doctor --account main</code> (or click <strong>Copy Diagnostics</strong> in the
+                  app's Help Center) to verify your browser launch, session status, and upload page detection. All
+                  TikTok page selectors live in a single isolated module so compatibility updates are quick and clean.
                 </p>
               </div>
             </details>
 
             <details name="faq">
-              <summary>Can cron and the desktop app run at the same time?</summary>
+              <summary>Can scheduled CLI jobs and the desktop app run at the same time?</summary>
               <div class="faq-body">
                 <p>
-                  Yes across different accounts — different accounts run in parallel without conflict. For the same
-                  account, <code>account.lock</code> prevents two Chromium processes from corrupting the profile: the
-                  second process exits cleanly with code <code>4</code> (or shows a <strong>Locked by CLI</strong> chip
-                  in the desktop UI). Stale PID locks are automatically reclaimed.
+                  Yes across different accounts — multiple accounts run in parallel without conflict. For the same
+                  account, automatic profile locking prevents two browser processes from colliding: the second process
+                  exits cleanly with code <code>4</code> or shows a <strong>Locked by CLI</strong> /
+                  <strong>Busy</strong> badge in the desktop app, and stale locks are reclaimed automatically.
                 </p>
               </div>
             </details>
@@ -988,9 +1261,32 @@ npm run dist:desktop</code></pre>
               <summary>Why can't I schedule drafts or private videos?</summary>
               <div class="faq-body">
                 <p>
-                  TikTok only permits scheduling on public or friends-only posts — drafts and
-                  <code>private</code> ("Only me") uploads cannot be scheduled on the platform. Both the desktop Bulk
-                  Schedule dialog and the CLI enforce this upfront so invalid jobs never fail mid-upload.
+                  TikTok only permits scheduling on public or friends-only posts — drafts and private ("Only me")
+                  uploads cannot be scheduled on the platform. Both the desktop Bulk Schedule dialog and the CLI enforce
+                  this upfront so invalid jobs never fail mid-upload.
+                </p>
+              </div>
+            </details>
+
+            <details name="faq">
+              <summary>Why does macOS say the app is damaged or Windows show SmartScreen?</summary>
+              <div class="faq-body">
+                <p>
+                  The prebuilt <code>.dmg</code> and <code>Setup .exe</code> installers are unsigned. On macOS, drag the
+                  app to <strong>Applications</strong>, right-click it, and choose <strong>Open</strong>, or run
+                  <code>xattr -dr com.apple.quarantine "/Applications/TikTok Uploader.app"</code> once in Terminal. On
+                  Windows, click <strong>More info</strong> and then <strong>Run anyway</strong> in SmartScreen.
+                </p>
+              </div>
+            </details>
+
+            <details name="faq">
+              <summary>Does the app need to stay open until a scheduled post publishes?</summary>
+              <div class="faq-body">
+                <p>
+                  No. Running the queue uploads each video immediately and sets TikTok's own publish time on TikTok's
+                  servers, so TikTok publishes the post even if your computer is off. Just run your batch before the
+                  earliest scheduled slot (at least 20 minutes ahead).
                 </p>
               </div>
             </details>
@@ -1006,7 +1302,7 @@ npm run dist:desktop</code></pre>
           <div>
             <strong>TikTok Uploader</strong>
             <p class="footer-note">
-              MIT License · TypeScript fork of
+              Free &amp; open-source MIT software · Built for creators and developers · Forked from
               <a
                 href="https://github.com/wkaisertexas/tiktok-uploader"
                 target="_blank"
@@ -1016,6 +1312,13 @@ npm run dist:desktop</code></pre>
           </div>
         </div>
         <div class="footer-links">
+          <a
+            href="https://github.com/smurfiez/tiktok-uploader/releases"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Releases</a>
+          <a href="guide.html">User Guide</a>
+          <a href="help.html">Troubleshooting</a>
           <a href="https://github.com/smurfiez/tiktok-uploader" target="_blank" rel="noopener noreferrer">GitHub</a>
           <a
             href="https://github.com/smurfiez/tiktok-uploader/blob/main/README.md"

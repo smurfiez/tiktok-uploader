@@ -1,8 +1,8 @@
 # TikTok Uploader
 
 Upload and schedule TikTok videos from a desktop app or a scriptable CLI. One
-shared TypeScript engine, your own Chrome/Edge/Brave profile, no Python, no
-TikTok API keys, no proxy setup.
+shared TypeScript engine, your own Chrome/Edge/Brave profile, no TikTok API
+keys, no proxy setup.
 
 - **Desktop app** — accounts sidebar, drop in videos or folders, review captions,
   bulk-stagger schedules, run one account or all ready ones, and browse what is
@@ -12,17 +12,19 @@ TikTok API keys, no proxy setup.
 - **Multi-account** — one isolated browser profile per account; a login in
   either interface is a login in both. Accounts can run in parallel.
 
-**Docs:** [User Guide](docs/USER_GUIDE.md) · [CLI & Help](docs/HELP.md) ·
-[Troubleshooting](#troubleshooting)
+**Docs:** [Website](https://tiktok-uploader.smurfiez.com) · [User Guide](docs/USER_GUIDE.md) ·
+[CLI & Help](docs/HELP.md) · [Troubleshooting](#troubleshooting)
 
 ## Requirements
 
 - Node.js 20+ for the CLI and for building from source
 - macOS, Windows or Linux
-- Chrome, Edge or Brave installed (the app drives your real browser; no bundled
-  Chromium download). Browsers are discovered in this order: `CHROME_PATH`, the
-  browser path in Settings, Chrome, Brave, Edge. If none is found, the app
-  offers a **Get Chrome** button and a shortcut to the browser path setting.
+- Chrome, Brave, Edge or Chromium installed (the app drives your real browser;
+  no bundled Chromium download). Browsers are discovered in this order:
+  `CHROME_PATH`, the browser path in Settings, Chrome, Brave, Edge, Chromium.
+  Settings shows live browser detection and includes a **Browse…** binary
+  picker; if none is found, the app offers **Get Chrome** and a shortcut to
+  Settings.
 
 ## Install
 
@@ -101,10 +103,18 @@ written with `0600` permission on POSIX.
 
 ## Desktop app
 
+On a fresh install, a 4-step **Setup Wizard** walks you through Browser &
+Appearance, your first Account (with an optional linked source folder), Sign In
+or Import Chrome Cookies, and Defaults. You can skip at any step and re-open it
+later from **Help** or **Settings**.
+
 The sidebar lists **All Accounts** and every account with a status dot and
-counts. Press **Add Account** to create one, or drop videos straight onto an
-account to queue them there. Each account can be signed in, deleted, and given
-cookies from the sidebar bottom.
+counts. Press **+** (**Add Account**) to create one, or drop videos straight
+onto an account to queue them there. Each account can be signed in, edited,
+deleted, and given cookies from the sidebar bottom. If the open account is
+signed out, an inline banner offers **Sign In** and **Import Chrome Cookies**;
+clicking the workspace session chip forces an immediate re-check, bypassing the
+5-minute cache.
 
 **Account Settings** (Edit) holds the display label, group tag, colour accent,
 a linked source folder (with per-account subfolder recursion), and per-account
@@ -112,39 +122,66 @@ defaults for visibility, AI label, schedule horizon and bulk-schedule values.
 
 **All Accounts overview** shows KPI cards, group filters, session state and each
 queue's next slot. **Check All Sessions** re-verifies logins; **Run All Ready**
-starts every signed-in account with pending work. The number of accounts running
-at once is capped in Settings (default 2).
+starts every signed-in, unlocked account with pending or failed work. The number
+of accounts running at once is capped in Settings (`maxConcurrentAccounts`, 1–4,
+default 2); accounts waiting behind the cap show a **Queued** badge with a
+**Cancel** button, while busy profiles show **Busy (sync/login)** or **Locked
+by CLI**.
 
 Per account, the workspace has three tabs:
 
-- **Queue** — add videos, add a folder, toggle **Subfolders**, rescan the linked
-  folder, and review rows. Each row takes a caption from its `<video>.txt`
-  sidecar, a schedule, visibility, and Draft / AI label / Comment / Duet /
-  Stitch. **Copy to Accounts** copies a row to other accounts; **Bulk Schedule**
-  fills start time, interval (`12h`, `1d`), optional jitter (`15m`) and window
-  (`09:00-21:00`) with a live preview. Drafts and private rows are skipped.
-- **Completed** — finished uploads, with requeue, remove, and clear all.
+- **Queue** — add videos (`Cmd/Ctrl+O`), add a folder (`Cmd/Ctrl+Shift+O`),
+  toggle **Subfolders**, rescan the linked folder (**Scan Folder**), or drag and
+  drop files/folders onto the workspace or sidebar. Missing or 0-byte files are
+  caught by preflight checks. Each row takes a caption from its `<video>.txt`
+  sidecar across all add paths (marked with a **TXT** pill) or the cleaned
+  filename, plus schedule, visibility, and Draft / AI label / Comment / Duet /
+  Stitch. Select multiple rows to use the **bulk edit bar** (visibility, flags,
+  **Append Hashtags…**, **Clear Schedules**, **Copy to Accounts**, **Remove
+  Selected**), reorder rows with **Up/Down**, repair expired slots in one click
+  with **Fix Invalid Schedules** (shifts invalid rows to `now + 30m` on the
+  5-minute grid), or open **Bulk Schedule** (`Cmd/Ctrl+B`) with start time,
+  interval (`12h`, `1d`), optional jitter (`15m`) and window (`09:00-21:00`,
+  including overnight windows like `22:00-02:00`). Drafts and private rows are
+  skipped.
+- **Completed** — finished and skipped uploads, with requeue, remove, and clear
+  all.
 - **TikTok Library** — syncs published, scheduled, draft and private videos from
   TikTok Studio, then filters and searches them with views, likes and comments.
-  Each card opens on TikTok.
+  Uses **Load more** (50 items per page) and incrementally caches cover images
+  locally in `profiles/<id>/covers/`. Each card opens on TikTok.
 
-**Run** asks for confirmation (account, count, schedule span, empty captions).
-Batches run headless unless **Show browser** is on; **Stop** ends after the
-in-flight job. The log drawer records events, and failures link straight to a
-screenshot. `Cmd/Ctrl+0` opens the overview, `Cmd/Ctrl+1…9` picks a sidebar
-account.
+**Run** (`Cmd/Ctrl+Enter`) asks for confirmation (account, count, schedule span,
+empty captions). Batches run headless unless **Show browser** is on; **Stop**
+ends after the in-flight job. The Activity Log drawer (`Cmd/Ctrl+L`) records
+events, and failures link straight to a screenshot. Rows that fail on auth or
+captcha offer **Retry with browser visible** (signs in headed first, then
+retries that row).
 
 Quitting mid-batch is safe: every row and status is persisted in
 `profiles/<accountId>/queue.json`, so **Retry Failed** resumes after a restart.
 
 Cookies can be imported without a browser window: paste a `sessionid`, a JSON
-export, or a Netscape `.txt`, or import a file. Imports are verified before they
-replace a working session, and stored with `0600` permissions. **Export** writes
-the current cookies to a file.
+export, a `Cookie:` header, or a Netscape `.txt`, or import a file. Imports are
+verified before they replace a working session, and stored with `0600`
+permissions. **Export** writes the current cookies to a file.
 
-**Settings** holds the theme, headless default, browser path, schedule horizon
-(10 days, or 30 for TikTok Studio), subfolder default, max parallel accounts,
-default visibility and default AI label.
+**Settings** (`Cmd/Ctrl+,`) holds the theme, headless default, browser path
+with **Browse…** binary picker, live browser detection and stale-path warning,
+**Open Data Folder**, schedule horizon (10 days, or 30 for TikTok Studio),
+subfolder default, max parallel accounts (1–4), default visibility, default AI
+label, and **Re-run Setup Wizard**.
+
+**Offline Help Center** (`F1`, `Cmd/Ctrl+/`, sidebar **Help**, or native **Help**
+menu) provides instant search across four tabs (**Quick Start**, **Scheduling &
+Rules**, **Troubleshooting**, **Shortcuts & System Info**), plus **Copy
+Diagnostics** and **Open Data Folder**.
+
+Desktop keyboard shortcuts (`Cmd` on macOS, `Ctrl` on Windows/Linux):
+`Cmd/Ctrl+0` (All Accounts), `Cmd/Ctrl+1…9` (sidebar account), `Cmd/Ctrl+,`
+(Settings), `Cmd/Ctrl+/` or `F1` (Help Center), `Cmd/Ctrl+O` (Add Videos),
+`Cmd/Ctrl+Shift+O` (Add Folder), `Cmd/Ctrl+B` (Bulk Schedule), `Cmd/Ctrl+L`
+(Activity Log), `Cmd/Ctrl+Enter` (Run confirmation), `Esc` (close dialog).
 
 ## CLI
 
@@ -232,11 +269,12 @@ TikTok DOM change breaks uploads.
   accounts.json
   profiles/<accountId>/
     browser-profile/            # persistent Playwright profile
-    cookies.txt                 # optional Netscape fallback
+    cookies.txt                 # optional Netscape fallback (0600)
     queue.json                  # persisted rows and statuses
     library.json                # latest TikTok Studio sync
-    account.lock                # PID lockfile, reclaimed when stale
-    failures/                   # full-page screenshots of failed jobs
+    covers/                     # locally cached TikTok Library posters
+    account.lock                # PID lockfile (0600, reclaimed when stale)
+    failures/                   # full-page failure screenshots (newest 30)
 ```
 
 - macOS `~/Library/Application Support/tiktok-uploader`
@@ -244,19 +282,22 @@ TikTok DOM change breaks uploads.
 - Linux `$XDG_CONFIG_HOME/tiktok-uploader` (or `~/.config/tiktok-uploader`)
 
 Two processes cannot drive the same browser profile. If cron and the desktop app
-target the same account, the second one exits with code `4` (or shows a "Locked
-by CLI" chip) instead of corrupting the profile. Different accounts run in
-parallel.
+target the same account, the second one exits with code `4` (or shows **Locked
+by CLI** / **Busy (sync/login)**) instead of corrupting the profile. Different
+accounts run in parallel.
 
 ## Troubleshooting
 
+See [docs/HELP.md](docs/HELP.md) or press `F1` (`Cmd/Ctrl+/`) in the desktop app
+for the offline Help Center with search and **Copy Diagnostics**.
+
 | Symptom | Fix |
 |---|---|
-| "Could not start a Chromium browser" | Install Chrome/Edge/Brave or set `CHROME_PATH` |
-| Exit code 3 / "Captcha challenge detected" | Run `tiktok-up login --account <id>` or retry with `--headed` and solve it once |
-| Exit code 4 / Locked by CLI | Another run owns the profile; wait or stop it |
+| "Could not start a Chromium browser" | Install Chrome/Brave/Edge/Chromium, use **Settings → Browse…**, or set `CHROME_PATH` |
+| Exit code 3 / "Captcha challenge detected" | Click **Retry with browser visible**, run `tiktok-up login --account <id>`, or retry with `--headed` |
+| Exit code 4 / Locked by CLI / Busy (sync/login) | Another run or sync/login owns the profile; wait or stop it |
 | Upload fails at a selector | Run `tiktok-up doctor`; TikTok changed its DOM — fix `packages/core/src/selectors.ts` |
-| Scheduled slot rejected | Must be 5-minute aligned, 20+ minutes ahead, within the schedule horizon |
+| Scheduled slot rejected | Must be 5-minute aligned, 20+ minutes ahead, within the horizon; click **Fix Invalid Schedules** in the app |
 
 ## Development
 

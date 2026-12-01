@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /PLAN.md
+Disallow: /handoff.md
+Disallow: /CLAUDE.md
+Disallow: /GEMINI.md
+Disallow: /CODE_OF_CONDUCT.md
+Disallow: /USER_GUIDE.md
+Disallow: /HELP.md
+
+Sitemap: https://tiktok-uploader.smurfiez.com/sitemap.xml

@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#111014" />
+    <title>Quick Help &amp; Troubleshooting — TikTok Uploader</title>
+    <meta
+      name="description"
+      content="Cheat sheet, desktop keyboard shortcuts, schedule syntax, supported video formats, caption rules, CLI exit codes, troubleshooting playbooks, and FAQ for TikTok Uploader."
+    />
+    <link rel="canonical" href="https://tiktok-uploader.smurfiez.com/help.html" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <link rel="manifest" href="site.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://tiktok-uploader.smurfiez.com/help.html" />
+    <meta property="og:site_name" content="TikTok Uploader" />
+    <meta property="og:title" content="Quick Help &amp; Troubleshooting — TikTok Uploader" />
+    <meta
+      property="og:description"
+      content="Desktop keyboard shortcuts, schedule syntax, supported video formats, CLI exit codes, 9 troubleshooting playbooks, and FAQ for TikTok Uploader."
+    />
+    <meta property="og:image" content="https://tiktok-uploader.smurfiez.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="TikTok Uploader desktop app queue interface showing scheduled TikTok video uploads"
+    />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Quick Help &amp; Troubleshooting — TikTok Uploader" />
+    <meta
+      name="twitter:description"
+      content="Desktop keyboard shortcuts, schedule syntax, supported video formats, CLI exit codes, 9 troubleshooting playbooks, and FAQ for TikTok Uploader."
+    />
+    <meta name="twitter:image" content="https://tiktok-uploader.smurfiez.com/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="TikTok Uploader desktop app queue interface showing scheduled TikTok video uploads"
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "TechArticle",
+            "headline": "TikTok Uploader Quick Help & Troubleshooting",
+            "description": "Quick reference for desktop shortcuts, schedule syntax, supported formats, caption rules, CLI exit codes, troubleshooting playbooks, and FAQ.",
+            "url": "https://tiktok-uploader.smurfiez.com/help.html",
+            "image": "https://tiktok-uploader.smurfiez.com/og-image.png",
+            "dateModified": "2026-11-26",
+            "about": {
+              "@type": "SoftwareApplication",
+              "name": "TikTok Uploader",
+              "operatingSystem": "macOS, Windows, Linux"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Are my cookies uploaded anywhere?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Cookies live only in profiles/<accountId>/browser-profile/ (plus an optional cookies.txt fallback, written 0600). There is no cloud service, no account on our side, no telemetry, and no API key. The app talks to TikTok and nothing else."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can several accounts upload at the same time?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Each account has its own browser profile and lock, so they are independent. The desktop app runs at most maxConcurrentAccounts at once (default 2, up to 4) and queues the rest; the CLI can run different accounts in parallel from separate processes. The same account can never run twice — the second attempt exits with code 4."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What happens if I close the laptop lid during a run?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "While a batch is running the app holds a power-save blocker that stops the system from idle-suspending. Closing the lid still suspends on most laptops, so uploads stop mid-run. Nothing is lost: every row and status change is written to queue.json, so after waking you can Retry Failed (or run tiktok-up queue retry-failed). Slots that passed while asleep fail with no longer 20 minutes ahead — use Fix Invalid Schedules to move them forward. For truly unattended work, run the CLI on a machine that stays awake."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does scheduling mean the app has to stay open until the post time?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. The run uploads each video immediately and sets TikTok's publish time; TikTok publishes at that time even if your computer is off. What you must do is run the queue before the first slot — TikTok requires at least 20 minutes of lead. Stopping a run early leaves the remaining rows Skipped, unscheduled."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I use the CLI and the desktop app together?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes, they share the same data directory and profiles. A login in one is a login in the other, and both see the same queue. The only rule: not at the same moment for the same account. The second one gets exit code 4 (or a Locked by CLI / Busy (sync/login) chip) until the first releases the lock."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "When can I schedule 30 days ahead?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Only TikTok Studio accounts get the longer horizon. Set Settings -> Schedule horizon -> 30 days, or per account in Account Settings, or tiktok-up upload ... --max-schedule-days 30. This raises the app's own cap; if TikTok still disables far dates in its calendar, your account is on the standard 10-day limit — set it back to 10 so the app does not promise slots TikTok will reject."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Where do I find logs and failure screenshots?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Desktop: the Activity Log drawer (Cmd/Ctrl+L, copy button included) and the screenshot link on a failed row. On disk: profiles/<accountId>/failures/*.png (newest 30). CLI: stdout/stderr, or NDJSON with --json; /var/log/tiktok.jsonl in the cron examples."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I start over completely?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Quit the app, then move or delete the data directory. For a temporary clean profile without touching your real one, run TIKTOK_UPLOADER_HOME=/tmp/tt-fresh npm run dev:desktop."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Something is broken and I do not know where to start.",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Run tiktok-up doctor --account <id> first — it checks the data directory, browser, session and upload selectors in one pass. Then open the Help Center (F1 or Cmd/Ctrl+/), which has the same content offline."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body id="top">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="index.html">
+          <img src="icon.svg" alt="" width="28" height="28" class="brand-logo" aria-hidden="true" />
+          <span class="brand-name">TikTok Uploader</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Primary">
+          <a href="index.html#features">Features</a>
+          <a href="index.html#workflows">How It Works</a>
+          <a href="index.html#scheduler">Scheduler</a>
+          <a href="index.html#privacy">Privacy</a>
+          <a href="index.html#download">Download</a>
+          <a href="guide.html">User Guide</a>
+          <a href="help.html" aria-current="page">Troubleshooting</a>
+          <a
+            class="nav-github"
+            href="https://github.com/smurfiez/tiktok-uploader"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 17 17 7M7 7h10v10" />
+            </svg>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <section class="doc-hero">
+        <div class="hero-glow hero-glow-cyan" aria-hidden="true"></div>
+        <div class="container doc-hero-inner">
+          <p class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            Reference · Playbooks · FAQ
+          </p>
+          <h1>TikTok Uploader — Quick Help &amp; Troubleshooting</h1>
+          <p class="lead">
+            Cheat sheet, troubleshooting playbooks, and frequently asked questions.
+          </p>
+          <div class="doc-meta-links">
+            <span>For the full step-by-step walkthrough see the <a href="guide.html">User Guide</a>.</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="container doc-main">
+        <div class="doc-layout">
+          <aside class="doc-toc">
+            <nav aria-label="On this page">
+              <p class="doc-toc-title">On This Page</p>
+              <ol>
+                <li>
+                  <a href="#quick-reference">Quick reference</a>
+                  <ul class="doc-toc-sub">
+                    <li><a href="#keyboard-shortcuts">Keyboard shortcuts</a></li>
+                    <li><a href="#schedule-syntax">Schedule syntax</a></li>
+                    <li><a href="#supported-video-files">Supported video files</a></li>
+                    <li><a href="#caption-rules">Caption rules</a></li>
+                    <li><a href="#exit-codes">Exit codes (CLI)</a></li>
+                  </ul>
+                </li>
+                <li>
+                  <a href="#troubleshooting">Troubleshooting</a>
+                  <ul class="doc-toc-sub">
+                    <li><a href="#no-browser-found">No browser found</a></li>
+                    <li><a href="#macos-damaged-smartscreen">macOS damaged / SmartScreen</a></li>
+                    <li><a href="#session-expired-captcha">Not signed in / captcha (3)</a></li>
+                    <li><a href="#profile-locked">Profile locked (4)</a></li>
+                    <li><a href="#slot-not-schedulable">Slot not schedulable</a></li>
+                    <li><a href="#upload-fails-hangs">Upload fails or hangs</a></li>
+                    <li><a href="#library-sync-failed">Library sync Access Denied</a></li>
+                    <li><a href="#captions-hashtags">Missing sidecar / hashtags</a></li>
+                    <li><a href="#run-all-ready-queued">Run All Ready / Queued</a></li>
+                  </ul>
+                </li>
+                <li><a href="#faq">FAQ</a></li>
+              </ol>
+            </nav>
+          </aside>
+
+          <article class="doc-prose">
+            <!-- Quick Reference -->
+            <section id="quick-reference">
+              <h2>Quick reference</h2>
+
+              <h3 id="keyboard-shortcuts">Keyboard shortcuts (desktop)</h3>
+              <p>
+                <code>Cmd</code> on macOS, <code>Ctrl</code> on Windows/Linux. Shortcuts are ignored while you are typing
+                in a field and while a dialog has focus.
+              </p>
+
+              <div class="table-card">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Shortcut</th>
+                      <th scope="col">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code>Cmd/Ctrl</code> + <code>0</code></td>
+                      <td>All Accounts overview</td>
+                    </tr>
+                    <tr>
+                      <td><code>Cmd/Ctrl</code> + <code>1…9</code></td>
+                      <td>Open the 1st–9th visible sidebar account</td>
+                    </tr>
+                    <tr>
+                      <td><code>Cmd/Ctrl</code> + <code>,</code></td>
+                      <td>Settings</td>
+                    </tr>
+                    <tr>
+                      <td><code>Cmd/Ctrl</code> + <code>/</code> or <code>F1</code></td>
+                      <td>Help Center</td>
+                    </tr>
+                    <tr>
+                      <td><code>Cmd/Ctrl</code> + <code>O</code></td>
+                      <td>Add Videos</td>
+                    </tr>
+                    <tr>
+                      <td><code>Cmd/Ctrl</code> + <code>Shift</code> + <code>O</code></td>
+                      <td>Add Folder</td>
+                    </tr>
+                    <tr>
+                      <td><code>Cmd/Ctrl</code> + <code>B</code></td>
+                      <td>Bulk Schedule (when schedulable rows exist)</td>
+                    </tr>
+                    <tr>
+                      <td><code>Cmd/Ctrl</code> + <code>L</code></td>
+                      <td>Toggle the Activity Log</td>
+                    </tr>
+                    <tr>
+                      <td><code>Cmd/Ctrl</code> + <code>Enter</code></td>
+                      <td>Open the Run confirmation (when runnable rows exist)</td>
+                    </tr>
+                    <tr>
+                      <td><code>Esc</code></td>
+                      <td>Close the open dialog</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>
+                <code>O</code>, <code>Shift+O</code>, <code>B</code> and <code>Enter</code> need an account open in the
+                workspace; on the All Accounts overview they do nothing. The same table, plus search and system info, is
+                in the Help Center (<code>F1</code>).
+              </p>
+
+              <h3 id="schedule-syntax">Schedule syntax</h3>
+              <p>
+                Used by <strong>Bulk Schedule</strong> (desktop) and
+                <code>--start</code> / <code>--every</code> / <code>--jitter</code> / <code>--window</code> (CLI).
+              </p>
+
+              <div class="table-card">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Field</th>
+                      <th scope="col">Accepted format</th>
+                      <th scope="col">Examples</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code>start</code></td>
+                      <td><code>YYYY-MM-DD HH:MM</code>, ISO, <code>today HH:MM</code>, <code>tomorrow HH:MM</code>; a date-time picker in the app</td>
+                      <td><code>2026-12-01 18:00</code>, <code>tomorrow 09:30</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>every</code></td>
+                      <td>number + <code>s</code> / <code>m</code> / <code>h</code> / <code>d</code>, minimum <code>5m</code></td>
+                      <td><code>30m</code>, <code>12h</code>, <code>1d</code>, <code>90m</code>, <code>1.5h</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>jitter</code></td>
+                      <td>same duration format; random ± offset per slot</td>
+                      <td><code>10m</code>, <code>1h</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>window</code></td>
+                      <td><code>hh:mm-hh:mm</code>, may wrap midnight</td>
+                      <td><code>09:00-21:00</code>, <code>22:00-02:00</code></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>Rules that always apply:</p>
+              <ul>
+                <li>Slots snap up to the next <strong>5-minute</strong> mark.</li>
+                <li>Slots must be at least <strong>20 minutes</strong> ahead.</li>
+                <li>Horizon: <strong>10 days</strong> standard, <strong>30 days</strong> for TikTok Studio.</li>
+                <li>Draft and Private rows are never scheduled.</li>
+              </ul>
+
+              <div class="doc-code-card">
+                <div class="recipe-head">
+                  <span class="doc-code-label" id="lbl-help-preview">Schedule dry-run preview</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-help-preview" aria-label="Copy schedule preview command">
+                      <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                      <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="lbl-help-preview" tabindex="0"><code id="code-help-preview"># preview
+tiktok-up upload ./clips --account main \
+  --start "tomorrow 18:00" --every 12h --jitter 15m --window "09:00-21:00" --dry-run</code></pre>
+              </div>
+
+              <h3 id="supported-video-files">Supported video files</h3>
+              <p>
+                <code>mp4</code> · <code>mov</code> · <code>avi</code> · <code>wmv</code> · <code>flv</code> ·
+                <code>webm</code> · <code>mkv</code> · <code>m4v</code> · <code>3gp</code> · <code>3g2</code> ·
+                <code>gif</code>
+              </p>
+              <p>
+                Folders include only direct children unless <strong>Subfolders</strong> (or <code>-r</code>) is on.
+                Hidden files are skipped. Empty (0-byte) files are ignored.
+              </p>
+
+              <h3 id="caption-rules">Caption rules</h3>
+              <div class="table-card">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Rule</th>
+                      <th scope="col">Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Sidecar caption</td>
+                      <td><code>clip.mp4</code> + <code>clip.txt</code> → caption is the trimmed <code>clip.txt</code> contents (row shows a <strong>TXT</strong> pill)</td>
+                    </tr>
+                    <tr>
+                      <td>Fallback caption</td>
+                      <td>filename with TikTok's <code>26-11-01_abcdefghijk_</code> prefix stripped and <code>_</code> → space</td>
+                    </tr>
+                    <tr>
+                      <td>Feed preview limit</td>
+                      <td>~150 characters (amber warning only)</td>
+                    </tr>
+                    <tr>
+                      <td>Hard limit</td>
+                      <td>2,200 characters; above this the run is blocked</td>
+                    </tr>
+                    <tr>
+                      <td>CLI opt-out</td>
+                      <td><code>--no-filename-caption</code> leaves the caption empty when there is no <code>.txt</code></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <h3 id="exit-codes">Exit codes (CLI)</h3>
+              <div class="table-card">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Code</th>
+                      <th scope="col">Meaning</th>
+                      <th scope="col">Typical cause</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code class="code-badge ok">0</code></td>
+                      <td>Success</td>
+                      <td>Everything uploaded/scheduled, or a clean <code>--dry-run</code> / status command</td>
+                    </tr>
+                    <tr>
+                      <td><code class="code-badge">1</code></td>
+                      <td>Unexpected error</td>
+                      <td><code>doctor</code> checks failed, state unreadable, queue crashed</td>
+                    </tr>
+                    <tr>
+                      <td><code class="code-badge">2</code></td>
+                      <td>Usage error</td>
+                      <td>Bad flag, missing file, unsupported video, invalid schedule or caption, <code>init</code> without a TTY</td>
+                    </tr>
+                    <tr>
+                      <td><code class="code-badge warn">3</code></td>
+                      <td>Auth required</td>
+                      <td>Signed out, expired session, login redirect, captcha</td>
+                    </tr>
+                    <tr>
+                      <td><code class="code-badge warn">4</code></td>
+                      <td>Lock busy</td>
+                      <td>Another process owns the account profile (CLI vs desktop)</td>
+                    </tr>
+                    <tr>
+                      <td><code class="code-badge warn">5</code></td>
+                      <td>Partial failure</td>
+                      <td>Some jobs done, some failed</td>
+                    </tr>
+                    <tr>
+                      <td><code class="code-badge bad">6</code></td>
+                      <td>All failed</td>
+                      <td>Jobs ran, none succeeded</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="doc-code-card">
+                <div class="recipe-head">
+                  <span class="doc-code-label" id="lbl-help-exit">Run &amp; inspect exit code</span>
+                  <span class="copy">
+                    <button type="button" class="copy-button" command="--copy" commandfor="code-help-exit" aria-label="Copy exit code check command">
+                      <svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                      <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+                <pre role="region" aria-labelledby="lbl-help-exit" tabindex="0"><code id="code-help-exit">tiktok-up upload ./clips --account main --json
+echo "exit=$?"</code></pre>
+              </div>
+            </section>
+
+            <!-- Troubleshooting -->
+            <section id="troubleshooting">
+              <h2>Troubleshooting</h2>
+
+              <article class="doc-playbook" id="no-browser-found">
+                <h3>"No Chrome, Edge or Brave found" / "Could not start a Chromium browser"</h3>
+                <p>
+                  <strong>Likely cause:</strong> no supported Chromium browser is installed where the app looks, or the
+                  configured path is wrong.
+                </p>
+                <ol>
+                  <li>Install <a href="https://www.google.com/chrome/" target="_blank" rel="noopener noreferrer">Google Chrome</a> (or Brave/Edge).</li>
+                  <li>Click <strong>Re-check</strong> in the Setup Wizard, or open <strong>Settings</strong> to see which browser is detected.</li>
+                  <li>
+                    If Chrome is installed somewhere unusual, set the path:
+                    <ul>
+                      <li>
+                        Desktop: <strong>Settings → Browser path</strong> → <strong>Browse…</strong> and pick the binary
+                        (<code>/Applications/Google Chrome.app/Contents/MacOS/Google Chrome</code> on macOS,
+                        <code>…\chrome.exe</code> on Windows).
+                      </li>
+                      <li>CLI / cron: <code>export CHROME_PATH=/path/to/chrome</code>.</li>
+                    </ul>
+                  </li>
+                  <li>Verify launch order: <code>CHROME_PATH</code> → Settings path → Chrome → Brave → Edge → Chromium.</li>
+                  <li>In cron, remember the service has a minimal environment — export <code>CHROME_PATH</code> in the crontab, not just in your shell.</li>
+                </ol>
+              </article>
+
+              <article class="doc-playbook" id="macos-damaged-smartscreen">
+                <h3>macOS says "TikTok Uploader is damaged" / Windows SmartScreen blocks launch</h3>
+                <p><strong>Likely cause:</strong> the builds are unsigned, and macOS quarantined the download.</p>
+                <ol>
+                  <li>macOS: move the app to <strong>Applications</strong>, then run once: <code>xattr -dr com.apple.quarantine "/Applications/TikTok Uploader.app"</code>.</li>
+                  <li>Or right-click the app → <strong>Open</strong> → <strong>Open</strong> on first launch only.</li>
+                  <li>Windows: <strong>More info</strong> → <strong>Run anyway</strong> in the SmartScreen dialog.</li>
+                  <li>If it still refuses, confirm the download finished (compare the file size with the release page) and re-download.</li>
+                  <li>Corporate machines may block unsigned apps by policy — ask IT, or use the CLI from source.</li>
+                </ol>
+              </article>
+
+              <article class="doc-playbook" id="session-expired-captcha">
+                <h3>"Not signed in" / session expired / login redirect / captcha (exit code 3)</h3>
+                <p>
+                  <strong>Likely cause:</strong> TikTok invalidated the session, the account was used elsewhere, or
+                  TikTok is challenging this network.
+                </p>
+                <ol>
+                  <li>Desktop: click <strong>Sign In</strong> on the account (sidebar, or the signed-out banner under the tabs) and finish in the browser window — QR, 2FA and captcha all work there.</li>
+                  <li>CLI: <code>tiktok-up login --account &lt;id&gt;</code>.</li>
+                  <li>Prefer cookies? <strong>Cookies → Import Chrome Cookies</strong>, paste a fresh <code>sessionid</code>, and let it verify against TikTok.</li>
+                  <li>Captcha during an upload: turn on <strong>Show browser</strong> and run again, then solve the challenge once in the window.</li>
+                  <li>Re-check with <code>tiktok-up auth status --account &lt;id&gt;</code> (exit <code>3</code> means still signed out) or <strong>Check All Sessions</strong> in the overview.</li>
+                  <li>If a different machine or VPN is in use, sign in again there — sessions are tied to TikTok's view of the client, not just the cookie value.</li>
+                </ol>
+              </article>
+
+              <article class="doc-playbook" id="profile-locked">
+                <h3>"Locked by CLI" / "Account is locked by …" / exit code 4</h3>
+                <p>
+                  <strong>Likely cause:</strong> another process (a cron run, a desktop upload, a login or a library sync)
+                  currently owns that account's browser profile.
+                </p>
+                <ol>
+                  <li>Look at <code>profiles/&lt;accountId&gt;/account.lock</code> — it records <code>pid</code>, <code>source</code> and <code>startedAt</code>.</li>
+                  <li>Find the owner: <code>ps -p &lt;pid&gt; -o pid,command</code> (macOS/Linux) or Task Manager (Windows).</li>
+                  <li>Let it finish, or stop it: <strong>Stop</strong> in the app, <code>Ctrl+C</code> for the CLI.</li>
+                  <li>If the PID is <strong>not alive</strong>, do nothing — the next run reclaims the stale lock automatically (the app checks PID liveness before failing).</li>
+                  <li>If the PID was reused by an unrelated process, delete the lock <strong>only while no run is active</strong>, then retry.</li>
+                  <li>Do not run cron and the desktop app against the <em>same</em> account at the same time; different accounts are fine in parallel.</li>
+                </ol>
+              </article>
+
+              <article class="doc-playbook" id="slot-not-schedulable">
+                <h3>"Slot is not schedulable" / a calendar date is disabled</h3>
+                <p>
+                  <strong>Likely cause:</strong> the time is under 20 minutes away, past the horizon, or not on TikTok's
+                  5-minute grid.
+                </p>
+                <ol>
+                  <li>Read the row badge: <em>Must be at least 20 min ahead</em> or <em>Exceeds N-day limit</em>.</li>
+                  <li>Click <strong>Fix Invalid Schedules</strong> to shift expired slots to now + 30 minutes, spaced by the account's default interval.</li>
+                  <li>Or set a new time manually — the picker rounds to 5-minute marks.</li>
+                  <li>Check the horizon: <strong>Settings → Schedule horizon</strong> (or the account's override). Standard accounts: 10 days. TikTok Studio accounts: 30 days.</li>
+                  <li>In the CLI, <code>--start</code> and <code>--every</code> must be used together, and <code>--max-schedule-days</code> must be 1–30.</li>
+                  <li>Drafts and Private rows cannot be scheduled at all — clear one of those flags first.</li>
+                  <li><code>--dry-run</code> prints the resolved timestamps before anything launches.</li>
+                </ol>
+              </article>
+
+              <article class="doc-playbook" id="upload-fails-hangs">
+                <h3>Upload fails mid-form, or hangs on "processing"</h3>
+                <p>
+                  <strong>Likely cause:</strong> TikTok changed its DOM, the session died mid-batch, the video is
+                  unreadable, or processing exceeded the timeout.
+                </p>
+                <ol>
+                  <li>Open the failure screenshot on the row (stored in <code>profiles/&lt;accountId&gt;/failures/</code>, newest 30 kept) and read what TikTok showed.</li>
+                  <li>Run <code>tiktok-up doctor --account &lt;id&gt;</code>. It checks the data directory, browser launch, session, and that the upload page still exposes its root selector.</li>
+                  <li>If <code>doctor</code> reports <code>selectors … missing</code>, TikTok's markup changed. All selectors and waits live in <code>packages/core/src/selectors.ts</code> — that is the one file to update (<code>npm run build:cli</code> afterwards).</li>
+                  <li>If the error mentions signing in, captcha or a login redirect, use <strong>Retry with browser visible</strong> on the row — it opens the sign-in window, then retries.</li>
+                  <li>Confirm the file still exists and is not 0 bytes — a missing drive fails the row immediately with <em>Video file not found on disk</em>.</li>
+                  <li>Processing has a hard timeout (about 3 minutes). Very large files or a slow connection can exceed it; retry, preferably with <strong>Show browser</strong> on to watch.</li>
+                  <li>Use <strong>Retry Failed</strong> (or <code>tiktok-up queue retry-failed --account &lt;id&gt;</code>) — successful rows are never re-uploaded.</li>
+                </ol>
+              </article>
+
+              <article class="doc-playbook" id="library-sync-failed">
+                <h3>TikTok Library sync says "Access Denied" or returns 0 videos</h3>
+                <p>
+                  <strong>Likely cause:</strong> TikTok is rate-limiting the network, the session is not valid for Studio,
+                  or the account genuinely has no posts.
+                </p>
+                <ol>
+                  <li>Wait a few minutes and sync again — <code>Access Denied</code> is a temporary block, not a ban.</li>
+                  <li>Re-check the session (<strong>Check All Sessions</strong>, or <code>tiktok-up auth status</code>).</li>
+                  <li>Open <code>https://www.tiktok.com/tiktokstudio/content</code> in your own browser with the same account to confirm there is content to read.</li>
+                  <li>Make sure the account is not locked by a running upload; sync needs the profile.</li>
+                  <li>Try <strong>Open Studio</strong>, then sync again — the app prefers Studio's item-list response and falls back to reading the page.</li>
+                  <li>If the account has more than 50 posts, use <strong>Load more</strong>; the first sync fetches 50.</li>
+                  <li>Turn off a VPN/proxy that TikTok may treat as suspicious, then retry.</li>
+                </ol>
+              </article>
+
+              <article class="doc-playbook" id="captions-hashtags">
+                <h3>Captions are missing sidecar text, or hashtags stay plain text</h3>
+                <p>
+                  <strong>Likely cause:</strong> the sidecar is not next to the video, has the wrong name, is empty, or
+                  the caption was overridden.
+                </p>
+                <ol>
+                  <li>The sidecar must be <code>&lt;video&gt;.txt</code> in the <strong>same folder</strong>, same base name: <code>clip.mp4</code> → <code>clip.txt</code> (not <code>clip.mp4.txt</code>, not <code>captions/clip.txt</code>).</li>
+                  <li>It must not be empty — an empty file is ignored and the filename is used.</li>
+                  <li>Rows loaded from a sidecar show a <strong>TXT</strong> pill; no pill means the fallback filename was used.</li>
+                  <li>Videos added before you created the <code>.txt</code> keep the old caption. Remove and re-add the row, or edit the caption inline.</li>
+                  <li>CLI: pass no extra flags to get sidecar → filename. <code>--no-filename-caption</code> intentionally leaves captions empty without a sidecar.</li>
+                  <li>Hashtags and mentions only become links <strong>after</strong> posting, on TikTok. The app inserts <code>#tag</code> / <code>@name</code> as text — make sure the tag starts with <code>#</code> and is not glued to another word (<code>##fyp</code> will not link).</li>
+                  <li>Over 150 characters, the feed preview truncates — the post is fine, the preview is short. Over 2,200 the run is blocked until you shorten it.</li>
+                </ol>
+              </article>
+
+              <article class="doc-playbook" id="run-all-ready-queued">
+                <h3>Run All Ready skips accounts, or an account sits in "Queued"</h3>
+                <p>
+                  <strong>Likely cause:</strong> the account is signed out, locked, already running, has no runnable rows,
+                  or the parallel cap is reached.
+                </p>
+                <ol>
+                  <li><strong>Run All Ready</strong> only starts accounts that are signed in, unlocked, and have pending or failed videos. Check the <strong>Session</strong> and <strong>Queue</strong> columns.</li>
+                  <li><strong>Queued</strong> means the cap is full. <code>maxConcurrentAccounts</code> defaults to 2 (<strong>Settings → Max parallel accounts</strong>, choices 1–4). Raise it, or wait for a running account to finish.</li>
+                  <li><strong>Cancel</strong> on a queued account removes it from the waiting line.</li>
+                  <li>A <strong>Locked</strong> chip means another process owns the profile — see the lock entry above.</li>
+                  <li>If an account is skipped silently, it may have only <code>done</code>/<code>skipped</code> rows: re-queue from <strong>Completed</strong> first.</li>
+                  <li>Confirm the app is not showing a stale state: <strong>Check All Sessions</strong> refreshes the table.</li>
+                </ol>
+              </article>
+            </section>
+
+            <!-- FAQ -->
+            <section id="faq">
+              <h2>FAQ</h2>
+
+              <div class="doc-faq-list">
+                <article class="doc-faq-item">
+                  <h3>Are my cookies uploaded anywhere?</h3>
+                  <p>
+                    No. Cookies live only in <code>profiles/&lt;accountId&gt;/browser-profile/</code> (plus an optional
+                    <code>cookies.txt</code> fallback, written <code>0600</code>). There is no cloud service, no account
+                    on our side, no telemetry, and no API key. The app talks to TikTok and nothing else.
+                  </p>
+                </article>
+
+                <article class="doc-faq-item">
+                  <h3>Can several accounts upload at the same time?</h3>
+                  <p>
+                    Yes. Each account has its own browser profile and lock, so they are independent. The desktop app runs
+                    at most <code>maxConcurrentAccounts</code> at once (default 2, up to 4) and queues the rest; the CLI
+                    can run different accounts in parallel from separate processes. The same account can never run twice
+                    — the second attempt exits with code <code>4</code>.
+                  </p>
+                </article>
+
+                <article class="doc-faq-item">
+                  <h3>What happens if I close the laptop lid during a run?</h3>
+                  <p>
+                    While a batch is running the app holds a power-save blocker that stops the system from
+                    idle-suspending. Closing the lid still suspends on most laptops, so uploads stop mid-run. Nothing is
+                    lost: every row and status change is written to <code>queue.json</code>, so after waking you can
+                    <strong>Retry Failed</strong> (or run <code>tiktok-up queue retry-failed</code>). Slots that passed
+                    while asleep fail with <em>no longer 20 minutes ahead</em> — use <strong>Fix Invalid
+                    Schedules</strong> to move them forward. For truly unattended work, run the CLI on a machine that
+                    stays awake.
+                  </p>
+                </article>
+
+                <article class="doc-faq-item">
+                  <h3>Does scheduling mean the app has to stay open until the post time?</h3>
+                  <p>
+                    No. The run uploads each video immediately and sets TikTok's publish time; TikTok publishes at that
+                    time even if your computer is off. What you must do is run the queue <strong>before</strong> the
+                    first slot — TikTok requires at least 20 minutes of lead. Stopping a run early leaves the remaining
+                    rows <strong>Skipped</strong>, unscheduled.
+                  </p>
+                </article>
+
+                <article class="doc-faq-item">
+                  <h3>Can I use the CLI and the desktop app together?</h3>
+                  <p>
+                    Yes, they share the same data directory and profiles. A login in one is a login in the other, and
+                    both see the same queue. The only rule: not at the same moment for the same account. The second one
+                    gets exit code <code>4</code> (or a <strong>Locked by CLI</strong> / <strong>Busy
+                    (sync/login)</strong> chip) until the first releases the lock.
+                  </p>
+                </article>
+
+                <article class="doc-faq-item">
+                  <h3>When can I schedule 30 days ahead?</h3>
+                  <p>
+                    Only TikTok Studio accounts get the longer horizon. Set <strong>Settings → Schedule horizon → 30
+                    days</strong>, or per account in <strong>Account Settings</strong>, or
+                    <code>tiktok-up upload … --max-schedule-days 30</code>. This raises the app's own cap; if TikTok
+                    still disables far dates in its calendar, your account is on the standard 10-day limit — set it back
+                    to 10 so the app does not promise slots TikTok will reject.
+                  </p>
+                </article>
+
+                <article class="doc-faq-item">
+                  <h3>Where do I find logs and failure screenshots?</h3>
+                  <p>
+                    Desktop: the <strong>Activity Log</strong> drawer (<code>Cmd/Ctrl+L</code>, copy button included) and
+                    the screenshot link on a failed row. On disk:
+                    <code>profiles/&lt;accountId&gt;/failures/*.png</code> (newest 30). CLI: stdout/stderr, or NDJSON
+                    with <code>--json</code>; <code>/var/log/tiktok.jsonl</code> in the cron examples.
+                  </p>
+                </article>
+
+                <article class="doc-faq-item">
+                  <h3>How do I start over completely?</h3>
+                  <p>
+                    Quit the app, then move or delete the data directory (see
+                    <a href="guide.html#data-directory">User Guide §10</a>). For a temporary clean profile without touching
+                    your real one:
+                  </p>
+                  <pre role="region" aria-label="Temporary clean profile command" tabindex="0"><code>TIKTOK_UPLOADER_HOME=/tmp/tt-fresh npm run dev:desktop</code></pre>
+                </article>
+
+                <article class="doc-faq-item">
+                  <h3>Something is broken and I do not know where to start.</h3>
+                  <p>
+                    Run <code>tiktok-up doctor --account &lt;id&gt;</code> first — it checks the data directory, browser,
+                    session and upload selectors in one pass. Then open the <strong>Help Center</strong>
+                    (<code>F1</code> or <code>Cmd/Ctrl+/</code>), which has the same content offline.
+                  </p>
+                </article>
+              </div>
+            </section>
+
+            <nav class="doc-pager" aria-label="Documentation pages">
+              <a class="doc-pager-link" href="guide.html">← User Guide</a>
+              <a class="doc-pager-link" href="index.html">Back to Home →</a>
+            </nav>
+          </article>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <img src="icon.svg" alt="" width="24" height="24" aria-hidden="true" />
+          <div>
+            <strong>TikTok Uploader</strong>
+            <p class="footer-note">
+              Free &amp; open-source MIT software · Built for creators and developers · Forked from
+              <a
+                href="https://github.com/wkaisertexas/tiktok-uploader"
+                target="_blank"
+                rel="noopener noreferrer"
+              >wkaisertexas/tiktok-uploader</a>.
+            </p>
+          </div>
+        </div>
+        <div class="footer-links">
+          <a href="index.html">Home</a>
+          <a
+            href="https://github.com/smurfiez/tiktok-uploader/releases"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Releases</a>
+          <a href="guide.html">User Guide</a>
+          <a href="help.html">Troubleshooting</a>
+          <a href="https://github.com/smurfiez/tiktok-uploader" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a
+            href="https://github.com/smurfiez/tiktok-uploader/blob/main/README.md"
+            target="_blank"
+            rel="noopener noreferrer"
+          >README.md</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

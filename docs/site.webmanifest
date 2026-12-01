@@ -1,0 +1,26 @@
+{
+  "name": "TikTok Uploader",
+  "short_name": "TikTok Uploader",
+  "description": "Free, open-source desktop app and CLI to bulk upload and schedule TikTok videos across multiple accounts.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#111014",
+  "theme_color": "#111014",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "favicon-32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    }
+  ]
+}

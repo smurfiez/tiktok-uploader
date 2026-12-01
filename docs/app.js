@@ -115,7 +115,7 @@ function initTabs() {
         }
       }
 
-      selected.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      selected.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' })
       if (moveFocus) selected.focus()
     }
 
@@ -252,6 +252,7 @@ function pushIntoWindow(date, windowStr) {
 }
 
 function initSimulator() {
+  const form = document.querySelector('.sim-controls')
   const countInput = document.getElementById('sim-count')
   const everySelect = document.getElementById('sim-every')
   const jitterSelect = document.getElementById('sim-jitter')
@@ -264,6 +265,8 @@ function initSimulator() {
   if (!countInput || !everySelect || !jitterSelect || !windowSelect || !slotsList || !summaryEl || !cliCmdEl) {
     return
   }
+
+  form?.addEventListener('submit', (event) => event.preventDefault())
 
   const slotFmt = new Intl.DateTimeFormat(undefined, {
     weekday: 'short',
